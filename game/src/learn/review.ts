@@ -5,6 +5,10 @@ import type { SkillId } from './skills';
 // Tagesaufgaben (wie Daily Quests): Die Geschichte schaltet einen Ort einmal frei,
 // danach haben die Figuren dort jeden Tag etwas Neues zu tun.
 //
+// Beim ersten Durchspielen bleiben sie aus dem Weg: Sie beginnen erst, wenn die Geschichte
+// von Klasse 5 durch ist (DAILIES_AFTER). Bis dahin gibt es keine blauen Zeichen, keinen
+// zurückgekrochenen Nebel und keine Menüseite dafür.
+//
 // Jeden Tag bekommen bis zu DAILY_COUNT Figuren eine Bitte (blaues „!“). Die Aufgabe
 // liegt an einer Station: Dort ist der Nebel zurückgekrochen (Schwaden und „≈“). Ist die
 // Station gelöst, wartet die Figur auf die Abgabe (blaues „?“) und gibt Lichtfunken.
@@ -223,9 +227,16 @@ function seeded(n: number): number {
   return x - Math.floor(x);
 }
 
-/** Freigeschaltet: die Geschichte ist an diesem Ort durch (und die Station kennt man) */
+/** Ab hier gibt es Tagesaufgaben: Elle hat den vierten Splitter, die Geschichte von Klasse 5 ist durch */
+export const DAILIES_AFTER = 'elle_space';
+
+export function dailiesUnlocked(): boolean {
+  return getFlag(DAILIES_AFTER);
+}
+
+/** Freigeschaltet: Tagesaufgaben laufen, und die Geschichte ist an diesem Ort durch */
 function unlocked(s: ReviewSpot): boolean {
-  return getFlag(s.requires);
+  return dailiesUnlocked() && getFlag(s.requires);
 }
 
 /** Die Aufgaben für heute: zuerst fällige Skills, dann auffüllen. */

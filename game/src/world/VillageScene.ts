@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { getFlag, loadSave, setFlag } from '../save';
-import { addFunken, funken, isPending, markTold, spendFunken, spotById, todaysReview } from '../learn/review';
+import { addFunken, dailiesUnlocked, funken, isPending, markTold, spendFunken, spotById, todaysReview } from '../learn/review';
 import { PROJECTS, type BuildProject } from '../puzzles/BuildPuzzle';
 import { TILE, WorldScene } from './WorldScene';
 import { FONT, smooth } from '../ui/theme';
@@ -96,6 +96,7 @@ const REGIONS: Region[] = [
       { speaker: 'Meisterin Elle', text: 'Seitdem gehe ich am Stock. Und seitdem glaubt Vagor, die Urmaße hätten ihn belogen.' },
       { speaker: 'Meisterin Elle', text: 'Aber die Wahrheit ist: Ich hätte den Fehler finden können. Ich habe es nur nicht versucht.' },
       { speaker: 'Meisterin Elle', text: 'Das fünfte Urmaß, der Teil, liegt weiter weg, und von jedem fehlt noch die zweite Hälfte. Die Wege dorthin öffnen sich im nächsten Schuljahr. Dann finden wir heraus, was an der Brücke wirklich geschah.' },
+      { speaker: 'Meisterin Elle', text: 'Bis dahin kriecht der Nebel immer wieder ein Stück zurück. Pünktchen fliegt jeden Morgen über das Land und sagt dir, wo er liegt und wer Hilfe braucht.' },
     ],
   },
 ];
@@ -806,7 +807,9 @@ export class VillageScene extends WorldScene {
     if (have < p.cost) {
       this.say([
         ...intro,
-        { speaker: 'Bürgermeister Rudolf', text: 'Lichtfunken bleiben übrig, wenn du Nebel vertreibst. Pünktchen auf Elles Dach weiß, wo er heute liegt.' },
+        dailiesUnlocked()
+          ? { speaker: 'Bürgermeister Rudolf', text: 'Lichtfunken bleiben übrig, wenn du Nebel vertreibst. Pünktchen auf Elles Dach weiß, wo er heute liegt.' }
+          : { speaker: 'Bürgermeister Rudolf', text: 'Lichtfunken bleiben übrig, wenn du Nebel vertreibst. Jede Station, die du löst, gibt einen.' },
       ]);
       return;
     }

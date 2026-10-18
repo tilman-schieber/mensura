@@ -1,23 +1,37 @@
 import Phaser from 'phaser';
 import { getLevel, getStat, isDue, now, recordAttempt } from '../learn/progress';
-import { DAY_BONUS, SPOT_REWARD, funken, spotById, todaysReview } from '../learn/review';
+import { DAY_BONUS, SPOT_REWARD, dailiesUnlocked, funken, spotById, todaysReview } from '../learn/review';
 import { PAGES, type MessbuchPage } from '../messbuch';
 import { SKILLS, type SkillId } from '../learn/skills';
 import { activeSlot, getFlag, loadSave, setFlag } from '../save';
+import { PLACE_NAMES, SPLINTER_TOTAL, URMASSE, formatPlaytime, splinters } from '../story';
 import { FONT, smooth } from '../ui/theme';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, button, text } from '../ui/theme';
 import { goToTitle } from './flow';
+import type { HudScene } from './HudScene';
 
-type Page = 'lernstand' | 'messbuch' | 'aufgaben';
+type Page = 'ueberblick' | 'lernstand' | 'messbuch' | 'aufgaben';
+
+/** Linke Spalte: Knöpfe. Rechte Seite: Reiter mit Seiten. */
+const COL_X = 140;
+const PAGE_X = 275;
+const PAGE_Y = 96;
+const PAGE_W = GAME_WIDTH - PAGE_X - 60;
 
 /**
- * Menü über der Welt: weiterspielen, Lernstand (welche Skills sitzen), Messbuch,
- * Figur ändern, speichern, laden, Einstellungen, zurück zum Titelbild.
- * Die Welt ist solange pausiert. Esc öffnet und schließt es.
+ * Menü über der Welt (Esc oder „Menü“ oben rechts). Die Welt ist solange pausiert.
+ *
+ * Links stehen nur Handlungen: weiterspielen, Spielstände, Figur, Einstellungen, Titelbild.
+ * Rechts liegen die Seiten zum Nachschauen, als Reiter: Übersicht (wo stehe ich, was ist mein
+ * Ziel), Lernstand, Messbuch (sobald eine Seite gefunden ist) und Tagesaufgaben (sobald es
+ * welche gibt, also nach der Geschichte von Klasse 5). Beim ersten Durchspielen bleibt das
+ * Menü so klein.
  */
 export class MenuScene extends Phaser.Scene {
   private worldKey = '';
   private page!: Phaser.GameObjects.Container;
+  private tabs!: Phaser.GameObjects.Container;
+  private current: Page = 'ueberblick';
 
   constructor() {
     super('Menu');
@@ -32,27 +46,25 @@ export class MenuScene extends Phaser.Scene {
     const g = this.add.graphics();
     g.fillStyle(COLORS.panel, 1).fillRoundedRect(30, 24, GAME_WIDTH - 60, GAME_HEIGHT - 48, 14);
     g.lineStyle(3, COLORS.gold, 1).strokeRoundedRect(30, 24, GAME_WIDTH - 60, GAME_HEIGHT - 48, 14);
+    // Trennlinie zwischen Knöpfen und Seiten
+    g.lineStyle(1, COLORS.panelEdge, 1).lineBetween(PAGE_X - 24, 60, PAGE_X - 24, GAME_HEIGHT - 50);
 
-    text(this, GAME_WIDTH / 2, 50, 'Menü', 26, COLORS.goldText);
-    text(this, GAME_WIDTH - 60, 50, `Platz ${activeSlot() ?? '–'} · ${loadSave().avatar?.name ?? ''}`, 15, COLORS.muted).setOrigin(1, 0.5);
+    // Weiterspielen ist das Wichtigste: groß und allein oben
+    button(this, COL_X, 72, 'Weiterspielen', () => this.close(), { width: 210, height: 52, size: 21 });
 
-    const bx = 150;
-    const opts = { width: 210, height: 42, size: 18 };
+    const small = { width: 210, height: 40, size: 17 };
     const items: [string, () => void][] = [
-      ['Weiterspielen', () => this.close()],
-      ['Tagesaufgaben', () => this.show('aufgaben')],
-      ['Lernstand', () => this.show('lernstand')],
-      ['Messbuch', () => this.show('messbuch')],
+      ['Spielstände', () => this.overlay('Slots', { mode: 'load', from: 'Menu' })],
       ['Figur ändern', () => this.editAvatar()],
-      ['Speichern', () => this.overlay('Slots', { mode: 'save', from: 'Menu' })],
-      ['Laden', () => this.overlay('Slots', { mode: 'load', from: 'Menu' })],
       ['Einstellungen', () => this.overlay('Settings', { from: 'Menu' })],
       ['Zum Titelbild', () => goToTitle(this)],
     ];
-    items.forEach(([label, action], i) => button(this, bx, 90 + i * 48, label, action, opts));
+    const bottom = GAME_HEIGHT - 70;
+    items.forEach(([label, action], i) => button(this, COL_X, bottom - (items.length - 1 - i) * 46, label, action, small));
 
+    this.tabs = this.add.container(0, 0);
     this.page = this.add.container(0, 0);
-    this.show(todaysReview().spots.length ? 'aufgaben' : 'lernstand');
+    this.show('ueberblick');
 
     this.input.keyboard?.on('keydown-ESC', () => {
       // Esc gehört dem obersten Fenster
@@ -66,22 +78,105 @@ export class MenuScene extends Phaser.Scene {
     this.scene.bringToTop(key);
   }
 
-  private show(page: Page): void {
-    this.page.removeAll(true);
-    if (page === 'lernstand') this.learningReport(290, 100);
-    else if (page === 'aufgaben') this.dailies(290, 100);
-    else this.messbuch(290, 100);
+  /** Welche Reiter es gerade gibt: nur, was schon eine Rolle spielt */
+  private pages(): [Page, string][] {
+    const list: [Page, string][] = [['ueberblick', 'Übersicht'], ['lernstand', 'Lernstand']];
+    if (PAGES.some((pg) => getFlag(pg.id))) list.push(['messbuch', 'Messbuch']);
+    if (dailiesUnlocked()) list.push(['aufgaben', 'Tagesaufgaben']);
+    return list;
   }
 
+  private show(page: Page): void {
+    this.current = page;
+    this.drawTabs();
+    this.page.removeAll(true);
+    if (page === 'ueberblick') this.overview(PAGE_X, PAGE_Y);
+    else if (page === 'lernstand') this.learningReport(PAGE_X, PAGE_Y);
+    else if (page === 'aufgaben') this.dailies(PAGE_X, PAGE_Y);
+    else this.messbuch(PAGE_X, PAGE_Y);
+  }
+
+  /** Reiter oben rechts; der aktive ist golden und unterstrichen */
+  private drawTabs(): void {
+    this.tabs.removeAll(true);
+    let x = PAGE_X;
+    for (const [id, label] of this.pages()) {
+      const active = id === this.current;
+      const t = smooth(this.add.text(x, 50, label, { fontFamily: FONT, fontSize: '19px', color: active ? COLORS.goldText : COLORS.muted, resolution: 2 }).setOrigin(0, 0.5));
+      if (!active) {
+        t.setInteractive({ useHandCursor: true }).on('pointerup', () => this.show(id));
+        t.on('pointerover', () => t.setColor(COLORS.text)).on('pointerout', () => t.setColor(COLORS.muted));
+      } else {
+        const line = this.add.graphics();
+        line.lineStyle(2, COLORS.gold, 1).lineBetween(x, 64, x + t.width, 64);
+        this.tabs.add(line);
+      }
+      this.tabs.add(t);
+      x += t.width + 36;
+    }
+  }
+
+  // ---------- Übersicht ----------
+
+  /** Wo stehe ich: Ziel, Urmaße, Lichtfunken, Spielzeit, und was es sonst schon gibt */
+  private overview(x: number, y: number): void {
+    const p = this.page;
+    const save = loadSave();
+    const hud = this.scene.get('Hud') as HudScene | null;
+    const place = PLACE_NAMES[this.worldKey] ?? '';
+
+    p.add(text(this, x, y, `${save.avatar?.name ?? 'Lehrling'} in ${place}`, 24, COLORS.text).setOrigin(0, 0.5));
+    p.add(text(this, x, y + 26, `Platz ${activeSlot() ?? '–'} · gespielt ${formatPlaytime(save.playtime)}`, 14, COLORS.muted).setOrigin(0, 0.5));
+
+    // Ziel, groß und mit Rahmen, damit man es nach einer Pause sofort wiederfindet
+    const goal = hud?.goalText ?? '';
+    const box = this.add.graphics();
+    box.fillStyle(0x0b1117, 1).fillRoundedRect(x, y + 50, PAGE_W, 64, 8);
+    p.add(box);
+    p.add(text(this, x + 16, y + 68, 'Dein Ziel', 14, COLORS.muted).setOrigin(0, 0.5));
+    p.add(text(this, x + 16, y + 92, goal || 'Schau dich um!', 19, COLORS.goldText).setOrigin(0, 0.5).setWordWrapWidth(PAGE_W - 32));
+
+    // Die fünf Urmaße: Zahl, Form, Größe, Raum, Teil
+    const uy = y + 150;
+    p.add(text(this, x, uy, `Splitter der Urmaße: ${splinters(save)} von ${SPLINTER_TOTAL}`, 17, COLORS.text).setOrigin(0, 0.5));
+    URMASSE.forEach((u, i) => {
+      const cx = x + 40 + i * 118;
+      const cy = uy + 46;
+      const found = !!(u.flag && save.flags[u.flag]);
+      const icon = this.add.image(cx, cy, 'splitter').setScale(found ? 0.9 : 0.75).setAlpha(found ? 1 : 0.3);
+      if (found) icon.setTint(u.tint);
+      else icon.setTint(0x5d6b76);
+      p.add(icon);
+      p.add(text(this, cx, cy + 30, u.name, 14, found ? COLORS.goldText : COLORS.muted));
+    });
+
+    // Lichtfunken und, sobald es sie gibt, Messbuch und Tagesaufgaben in einer Zeile
+    const ly = uy + 112;
+    const bits: string[] = [`✦ ${funken()} Lichtfunken`];
+    const pagesFound = PAGES.filter((pg) => getFlag(pg.id)).length;
+    if (pagesFound) bits.push(`Messbuch: ${pagesFound} von ${PAGES.length} Seiten`);
+    if (dailiesUnlocked()) {
+      const r = todaysReview();
+      bits.push(`Tagesaufgaben: ${r.turnedIn.length} von ${r.spots.length} erledigt`);
+    }
+    p.add(text(this, x, ly, bits.join('   ·   '), 16, '#fff1b0').setOrigin(0, 0.5));
+    const hint = getFlag('elle_splitter')
+      ? 'Mit Lichtfunken baut Bürgermeister Rudolf Eichstadt aus.'
+      : 'Jede gelöste Station gibt einen Lichtfunken. Wozu sie gut sind, erfährst du in Eichstadt.';
+    p.add(text(this, x, ly + 26, hint, 14, COLORS.muted).setOrigin(0, 0.5));
+  }
+
+  // ---------- Lernstand ----------
+
   /**
-   * Lernstand: pro Skill ein Balken (0–5 Kristalle), wie oft richtig, und wann er wieder dran ist
-   * (verteilte Wiederholung). Blättern, wenn es mehr als eine Seite ist.
+   * Lernstand: pro Skill ein Balken (0–5 Kristalle) und wie oft richtig. Wann ein Skill
+   * wieder dran ist, steht erst dabei, wenn es Tagesaufgaben gibt. Blättern, wenn es mehr als
+   * eine Seite ist.
    */
   private learningReport(x: number, y: number, pageNo = 0): void {
     const p = this.page;
     const PER_PAGE = 6;
     p.add(text(this, x, y, 'Was du schon kannst', 22, COLORS.goldText).setOrigin(0, 0.5));
-    p.add(text(this, GAME_WIDTH - 70, y, `✦ ${funken()} Lichtfunken`, 17, '#fff1b0').setOrigin(1, 0.5));
     const ids = (Object.keys(SKILLS) as SkillId[]).filter((id) => getStat(id).attempts > 0);
     if (!ids.length) {
       p.add(text(this, x, y + 50, 'Noch nichts geübt. Auf ins Abenteuer!', 17, COLORS.muted).setOrigin(0, 0.5));
@@ -90,6 +185,7 @@ export class MenuScene extends Phaser.Scene {
     const pages = Math.ceil(ids.length / PER_PAGE);
     const shown = ids.slice(pageNo * PER_PAGE, (pageNo + 1) * PER_PAGE);
     const t = now();
+    const withDue = dailiesUnlocked();
     shown.forEach((id, i) => {
       const s = getStat(id);
       const row = y + 44 + i * 56;
@@ -104,7 +200,8 @@ export class MenuScene extends Phaser.Scene {
       const days = Math.ceil((s.due - t) / 86_400_000);
       const when = isDue(id) ? '≈ heute wieder dran' : days <= 1 ? 'morgen wieder dran' : `wieder dran in ${days} Tagen`;
       const hints = s.hints ? ` · ${s.hints}× Hinweis` : '';
-      p.add(text(this, x + 170, row + 19, `${s.correct} von ${s.attempts} richtig${hints} · ${when}`, 14, isDue(id) ? '#d6e4f0' : COLORS.muted).setOrigin(0, 0.5));
+      const line = `${s.correct} von ${s.attempts} richtig${hints}${withDue ? ` · ${when}` : ''}`;
+      p.add(text(this, x + 170, row + 19, line, 14, withDue && isDue(id) ? '#d6e4f0' : COLORS.muted).setOrigin(0, 0.5));
     });
     if (pages > 1) {
       const by = GAME_HEIGHT - 62;
@@ -116,8 +213,10 @@ export class MenuScene extends Phaser.Scene {
 
   private reportPage(n: number): void {
     this.page.removeAll(true);
-    this.learningReport(290, 100, n);
+    this.learningReport(PAGE_X, PAGE_Y, n);
   }
+
+  // ---------- Tagesaufgaben ----------
 
   /** Tagesaufgaben: wer heute um Hilfe bittet, was erledigt und abgegeben ist */
   private dailies(x: number, y: number): void {
@@ -127,9 +226,9 @@ export class MenuScene extends Phaser.Scene {
     p.add(text(this, GAME_WIDTH - 70, y, `✦ ${funken()} Lichtfunken`, 17, '#fff1b0').setOrigin(1, 0.5));
     if (!r.spots.length) {
       p.add(
-        text(this, x, y + 50, 'Noch keine. Sobald du einen Ort ganz geschafft hast, bitten dich die Leute dort jeden Tag um Hilfe.', 17, COLORS.muted)
+        text(this, x, y + 50, 'Heute bittet niemand um Hilfe. Pünktchen auf Elles Dach schaut morgen wieder nach.', 17, COLORS.muted)
           .setOrigin(0, 0.5)
-          .setWordWrapWidth(580),
+          .setWordWrapWidth(PAGE_W),
       );
       return;
     }
@@ -146,10 +245,12 @@ export class MenuScene extends Phaser.Scene {
     p.add(
       text(this, x, by, `Pro Aufgabe ${SPOT_REWARD} Lichtfunken, für alle zusammen ${DAY_BONUS} extra. Morgen gibt es neue.`, 15, COLORS.muted)
         .setOrigin(0, 0.5)
-        .setWordWrapWidth(580),
+        .setWordWrapWidth(PAGE_W),
     );
     if (r.streak > 1) p.add(text(this, x, by + 30, `${r.streak} Tage hintereinander alles erledigt!`, 16, COLORS.goldText).setOrigin(0, 0.5));
   }
+
+  // ---------- Messbuch ----------
 
   /** Vagors Messbuch: gefundene Seiten lesen und die Rechnungen prüfen */
   private messbuch(x: number, y: number): void {
@@ -160,13 +261,13 @@ export class MenuScene extends Phaser.Scene {
       text(this, x, y + 28, `${found.length} von ${PAGES.length} Seiten gefunden. Sie liegen gut versteckt, an jedem Ort eine.`, 14, COLORS.muted).setOrigin(0, 0.5),
     );
     PAGES.forEach((pg, i) => {
-      const row = y + 70 + i * 52;
+      const row = y + 70 + i * 50;
       if (!getFlag(pg.id)) {
         p.add(text(this, x + 10, row, `Seite ${i + 1}: ???  (${pg.place})`, 17, '#5d6b76').setOrigin(0, 0.5));
         return;
       }
       const checked = getFlag(`${pg.id}_checked`);
-      p.add(button(this, x + 190, row, `Seite ${i + 1}: ${pg.title}`, () => this.readPage(pg), { width: 380, height: 44, size: 17 }));
+      p.add(button(this, x + 190, row, `Seite ${i + 1}: ${pg.title}`, () => this.readPage(pg), { width: 380, height: 42, size: 17 }));
       if (checked) p.add(text(this, x + 400, row, '✓ geprüft', 16, COLORS.goldText).setOrigin(0, 0.5));
     });
   }
@@ -174,7 +275,7 @@ export class MenuScene extends Phaser.Scene {
   private readPage(pg: MessbuchPage): void {
     const p = this.page;
     p.removeAll(true);
-    const x = 290;
+    const x = PAGE_X;
     const g = this.add.graphics();
     g.fillStyle(0xe9dcbc, 1).fillRoundedRect(x, 84, 600, 330, 8);
     g.lineStyle(2, 0x8a6a3a, 1).strokeRoundedRect(x, 84, 600, 330, 8);

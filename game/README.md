@@ -150,8 +150,11 @@ Ding in Reichweite leuchtet (Glow-Filter) und bekommt einen kleinen Pfeil. Gehei
 Seiten haben kein „!“, sie leuchten nur, wenn man davorsteht. Ortsnamen hängen drinnen als Plakette an
 der Wand (`addPlaque`).
 
-**Menü** (oben rechts oder Esc, `src/scenes/MenuScene.ts`): Lernstand pro Skill, Messbuch, Figur ändern,
-Speichern, Laden, Einstellungen, zurück zum Titelbild.
+**Menü** (oben rechts oder Esc, `src/scenes/MenuScene.ts`): Links nur Handlungen (Weiterspielen,
+Spielstände, Figur ändern, Einstellungen, Titelbild), rechts Reiter zum Nachschauen: **Übersicht**
+(Ziel, Splitter der fünf Urmaße, Lichtfunken, Spielzeit), **Lernstand** pro Skill, **Messbuch** (sobald
+eine Seite gefunden ist) und **Tagesaufgaben** (sobald es welche gibt). Beim ersten Durchspielen sind
+es also nur zwei Reiter.
 
 **Spielstände** (`src/save.ts`, `SlotScene`): drei Plätze in `localStorage`, einer ist aktiv. Die Welt
 speichert alle drei Sekunden (Ort und Spielzeit), jede Story-Merker- und Lernstand-Änderung sofort.
@@ -163,7 +166,9 @@ auch Zeitdruck im Kampf (gehört zum Spielstand). Stimme und Lautstärke gelten 
 (`mensura.prefs`).
 
 **Tagesaufgaben (wie Daily Quests)** (`src/learn/review.ts`, Lernmodell in `src/learn/progress.ts`):
-Die Geschichte schaltet einen Ort einmal frei; danach haben die Leute dort jeden Tag etwas zu tun.
+Sie beginnen erst, wenn die Geschichte von Klasse 5 durch ist (`DAILIES_AFTER`, Elle hat den vierten
+Splitter). Beim ersten Durchspielen gibt es also keine blauen Zeichen, keinen zurückgekrochenen Nebel
+und keine Menüseite dafür. Danach haben die Leute an jedem freigeschalteten Ort jeden Tag etwas zu tun.
 Jeden Tag gibt es bis zu drei Aufgaben. Die Figur, die darum bittet, hat ein **blaues „!“**
 (`Interactable.giver` in `WorldScene`; Brom, Grete, Lumen, Hanna, Quadro, Elle, Mira, Rudolf, Flora,
 Harald, Pünktchen). Die Aufgabe liegt an einer Station: Dort ist der Nebel zurückgekrochen

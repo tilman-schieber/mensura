@@ -18,6 +18,8 @@ export class HudScene extends Phaser.Scene {
   private pendingDialogs: [DialogLine[], (() => void) | undefined][] = [];
   /** Aktuelle Weltszene (für das Menü) */
   world = '';
+  /** Aktuelles Ziel im Wortlaut (für die Übersicht im Menü) */
+  goalText = '';
   /** Darf das Menü gerade geöffnet werden? (nicht während Dialogen und Rätseln) */
   canOpenMenu: () => boolean = () => true;
 
@@ -63,8 +65,10 @@ export class HudScene extends Phaser.Scene {
   setGoal(message: string): void {
     if (!this.goal || !this.goalBg) {
       this.pendingGoal = message;
+      this.goalText = message;
       return;
     }
+    this.goalText = message;
     this.goal.setText(message ? `Ziel: ${message}` : '');
     this.goalBg.clear();
     if (!message) return;
