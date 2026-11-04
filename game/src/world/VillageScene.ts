@@ -260,7 +260,7 @@ export class VillageScene extends WorldScene {
     this.load.image('nebelwesen', 'assets/objects/nebelwesen.png');
     this.load.image('temple-gate', 'assets/objects/temple-gate.png');
     this.load.image('giant-mushroom', 'assets/objects/giant-mushroom.png');
-    for (const k of ['market-stall', 'notice-board', 'anvil', 'alchemy-table', 'fox', 'lantern', 'sheep', 'map-table', 'mine-crates', 'house-townhall', 'house-alchemist', 'house-forge', 'house-cottage', 'tree-birch', 'tree-pine', 'tree-apple', 'tree-autumn', 'fountain']) {
+    for (const k of ['market-stall', 'notice-board', 'anvil', 'alchemy-table', 'fox', 'lantern', 'sheep', 'map-table', 'mine-crates', 'house-townhall', 'house-alchemist', 'house-forge', 'house-cottage', 'tree-birch', 'tree-pine', 'tree-apple', 'tree-autumn', 'fountain', 'deco-garden']) {
       this.load.image(k, `assets/objects/${k}.png`);
     }
     for (const v of VILLAGERS) this.load.spritesheet(`npc-${v.key}`, `assets/npcs/${v.key}.png`, { frameWidth: 68, frameHeight: 68 });

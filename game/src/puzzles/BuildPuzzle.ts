@@ -160,13 +160,24 @@ export const PROJECTS: BuildProject[] = [
         const n = randInt(6, 12);
         const h = randInt(3, 6);
         return {
-          prompt: `${n} Laternen brennen jeden Abend ${h} Stunden lang. Wie viele Stunden brennen sie zusammen in einer Woche?`,
-          answer: n * h * 7,
+          prompt: `${n} Laternen brennen jeden Abend ${h} Stunden lang, alle zur selben Zeit. Wie viele Stunden brennen die Laternen in einer Woche?`,
+          answer: h * 7,
           unit: 'h',
-          skills: ['Z12'],
-          hints: [`Eine Woche hat 7 Abende.`, `An einem Abend sind es ${n} · ${h} Stunden.`, `${n * h} · 7`],
-          mistake: (v) => (v === n * h ? 'Das ist nur ein einziger Abend. Die Woche hat 7!' : null),
-          done: `${n} · ${h} · 7 = ${n * h * 7} Stunden Licht gegen den Nebel.`,
+          skills: ['Z12', 'PLAUS'],
+          hints: [
+            'Brauchst du wirklich alle Zahlen? Die Laternen brennen gleichzeitig.',
+            `Ob 1 Laterne brennt oder ${n}: Der Abend dauert gleich lang.`,
+            `${h} Stunden an jedem der 7 Abende: ${h} · 7`,
+          ],
+          mistake: (v) =>
+            v === n * h * 7
+              ? `Die ${n} Laternen brennen gleichzeitig, nicht nacheinander. Die Zahl der Laternen spielt hier keine Rolle!`
+              : v === n * h
+                ? 'Die Laternen brennen gleichzeitig. Und die Woche hat 7 Abende!'
+                : v === h
+                  ? 'Das ist nur ein einziger Abend. Die Woche hat 7!'
+                  : null,
+          done: `${h} · 7 = ${h * 7} Stunden. Die ${n} Laternen waren eine Falle: Sie brennen ja alle gleichzeitig!`,
         };
       },
     ],

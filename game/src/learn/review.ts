@@ -194,6 +194,21 @@ export const SPOTS: ReviewSpot[] = [
   { id: 'Fortress:CheatPuzzle', place: 'bei Pi-mal-Daumen in der Festung', skills: ['PLAUS'], requires: 'goblin_fort' },
 ];
 
+/** Wo die Auftraggeber stehen, damit man weiß, wohin man zur Abgabe muss */
+export const GIVER_HOME: Record<string, string> = {
+  [BROM]: 'im Stollen',
+  [GRETE]: 'in der Tiefe beim Rechenwerk',
+  [LUMEN]: 'im Tempel',
+  [HANNA]: 'im Riesental',
+  [QUADRO]: 'in der Festung',
+  [ELLE]: 'in Eichstadt',
+  [MIRA]: 'in Eichstadt',
+  [RUDOLF]: 'in Eichstadt',
+  [FLORA]: 'in Eichstadt',
+  [HARALD]: 'in Eichstadt',
+  [OWL]: 'in Eichstadt',
+};
+
 /** So viele Tagesaufgaben gibt es höchstens: eine kurze Runde, keine Pflichtliste */
 export const DAILY_COUNT = 3;
 /** Lichtfunken bei der Abgabe (oder sofort, wenn niemand darum gebeten hat) */

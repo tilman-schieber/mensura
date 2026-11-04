@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { getLevel, getStat, isDue, now, recordAttempt } from '../learn/progress';
-import { DAY_BONUS, SPOT_REWARD, dailiesUnlocked, funken, spotById, todaysReview } from '../learn/review';
+import { DAY_BONUS, GIVER_HOME, SPOT_REWARD, dailiesUnlocked, funken, spotById, todaysReview } from '../learn/review';
 import { PAGES, type MessbuchPage } from '../messbuch';
 import { SKILLS, type SkillId } from '../learn/skills';
 import { activeSlot, getFlag, loadSave, setFlag } from '../save';
@@ -237,7 +237,7 @@ export class MenuScene extends Phaser.Scene {
       const row = y + 50 + i * 62;
       const state = r.turnedIn.includes(id) ? '✓ abgegeben' : r.cleared.includes(id) ? '? zurück zur Figur' : '≈ Nebel liegt noch';
       const color = r.turnedIn.includes(id) ? COLORS.goldText : r.cleared.includes(id) ? '#5ec8ff' : '#d6e4f0';
-      p.add(text(this, x, row, s.giver ? `${s.giver}` : 'Pi-mal-Daumen', 18, COLORS.text).setOrigin(0, 0.5));
+      p.add(text(this, x, row, s.giver ? `${s.giver}${GIVER_HOME[s.giver] ? ` (${GIVER_HOME[s.giver]})` : ''}` : 'Pi-mal-Daumen', 18, COLORS.text).setOrigin(0, 0.5));
       p.add(text(this, x, row + 24, `Nebel ${s.place}`, 15, COLORS.muted).setOrigin(0, 0.5));
       p.add(text(this, GAME_WIDTH - 70, row + 10, state, 16, color).setOrigin(1, 0.5));
     });

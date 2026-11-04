@@ -4,7 +4,7 @@ import { music } from '../audio/music';
 import { DECO, DECO_ANIM, DECO_SCALE, SHADOW_KEYS } from './deco';
 import { PAGES, pageById } from '../messbuch';
 import { getFlag, loadSave, setFlag, writeSave } from '../save';
-import { addFunken, askText, clearSpot, funken, giverState, isPending, markAsked, pendingSpots, spotById, todaysReview, turnIn } from '../learn/review';
+import { GIVER_HOME, addFunken, askText, clearSpot, funken, giverState, isPending, markAsked, pendingSpots, spotById, todaysReview, turnIn } from '../learn/review';
 import { COLORS, FONT, smooth } from '../ui/theme';
 import type { HudScene } from '../scenes/HudScene';
 import type { DialogLine } from '../ui/dialog';
@@ -256,12 +256,20 @@ export abstract class WorldScene extends Phaser.Scene {
         done === r.spots.length
           ? `Tagesaufgaben erledigt (${done} von ${done}). Morgen gibt es neue!`
           : toHandIn > 0
-            ? `Tagesaufgaben ${done} von ${r.spots.length}: Gib ab, wo ein blaues ? schwebt`
+            ? `Tagesaufgaben ${done} von ${r.spots.length}: ${this.turnInHint(r.cleared.filter((id) => !r.turnedIn.includes(id)))}`
             : here
               ? `Tagesaufgaben ${done} von ${r.spots.length}: Vertreibe den Nebel (≈) hier`
               : `Tagesaufgaben ${done} von ${r.spots.length}: Wer Hilfe braucht, hat ein blaues !`;
     }
     this.hud().setGoal(message);
+  }
+
+  /** Wer wartet auf die Abgabe, und wo steht die Figur? (das blaue ? kann in einer anderen Gegend sein) */
+  private turnInHint(ids: string[]): string {
+    const givers = [...new Set(ids.map((id) => spotById(id)?.giver).filter((g): g is string => !!g))];
+    if (!givers.length) return 'Gib ab, wo ein blaues ? schwebt';
+    const who = givers.map((g) => `${g}${GIVER_HOME[g] ? ` ${GIVER_HOME[g]}` : ''}`).join(' und ');
+    return `Gib ab bei ${who} (blaues ?)`;
   }
 
   // ---------- Nebel kriecht zurück (verteilte Wiederholung) ----------
