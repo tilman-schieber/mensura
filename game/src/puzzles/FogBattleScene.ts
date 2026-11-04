@@ -57,7 +57,7 @@ export class FogBattleScene extends Phaser.Scene {
   }
 
   create(): void {
-    // Im Kampf gegen Nebelwesen wird die Musik schief, danach wieder wie vorher
+    // Im Kampf gegen Nebelwesen wird die Musik dumpf, danach wieder wie vorher
     const fogBefore = music.fogLevel;
     music.setFog(1, 0.6);
     this.events.once('shutdown', () => music.setFog(fogBefore, 1));

@@ -197,7 +197,7 @@ export abstract class WorldScene extends Phaser.Scene {
   }
 
   /**
-   * Schiefe Musik nur, wo man wirklich im Nebel steht: in einer Region vor ihrem Splitter.
+   * Dumpfe Musik nur, wo man wirklich im Nebel steht: in einer Region vor ihrem Splitter.
    * Eichstadt ist Heimat, dort bleibt die Musik sauber, auch wenn das Dorf noch blass ist.
    */
   private musicFog(density: number): number {

@@ -5,8 +5,8 @@ import { context } from '../ui/audio';
 // Instrumenten. Lieder sind Notendaten (songs.ts) oder echte MIDI-Dateien: Liegt unter
 // public/assets/music/<id>.mid eine Datei, ersetzt sie das eingebaute Lied gleichen Namens.
 //
-// Der Nebel des Ungefähren wirkt auch auf die Musik: Je dichter er ist, desto verstimmter und
-// wackliger klingen die Töne, desto dumpfer der Klang, und Begleitung und Schlagzeug treten zurück.
+// Der Nebel des Ungefähren wirkt auch auf die Musik: Je dichter er ist, desto dumpfer der Klang,
+// und Begleitung und Schlagzeug treten zurück.
 // Mit dem Splitter wird die Musik wieder genau (setFog).
 
 export type Instrument = 'lead' | 'flute' | 'pluck' | 'bass' | 'pad' | 'bell' | 'drums';
@@ -113,7 +113,7 @@ function envelope(g: GainNode, t: number, dur: number, peak: number, a: number, 
   return end + r;
 }
 
-function tone(ctx: AudioContext, out: AudioNode, inst: Instrument, midi: number, t: number, dur: number, vel: number, detune: number): void {
+function tone(ctx: AudioContext, out: AudioNode, inst: Instrument, midi: number, t: number, dur: number, vel: number): void {
   const f = 440 * 2 ** ((midi - 69) / 12);
   const g = ctx.createGain();
   g.connect(out);
@@ -122,7 +122,7 @@ function tone(ctx: AudioContext, out: AudioNode, inst: Instrument, midi: number,
     if (type === 'pulse') o.setPeriodicWave(pulseWave(ctx));
     else o.type = type;
     o.frequency.value = freq;
-    o.detune.value = detune + cents;
+    o.detune.value = cents;
     return o;
   };
   let end: number;
@@ -440,7 +440,7 @@ class MusicPlayer {
     this.duck!.gain.setTargetAtTime(on ? 0.3 : 1, context().currentTime, 0.3);
   }
 
-  /** Nebel 0–1: verstimmt, wackelig, dumpf; Begleitung und Schlagzeug treten zurück. */
+  /** Nebel 0–1: dumpf; Begleitung und Schlagzeug treten zurück. */
   setFog(value: number, seconds = 0): void {
     this.setup();
     this.fog = value;
@@ -523,12 +523,10 @@ class MusicPlayer {
         if (t > horizon) return;
         pl.next[ti] += 1;
         if (t < ctx.currentTime - 0.05) continue; // verpasst (Tab war im Hintergrund)
-        // Nebel: ungenaue Tonhöhe und wackliger Takt
-        const jitter = this.fog * Math.random() * 0.03;
         const out = pl.layers[tr.layer];
         for (const n of ev.notes) {
-          if (typeof n === 'string') drum(ctx, out, n, t + jitter, ev.vel * tr.volume);
-          else tone(ctx, out, tr.instrument, n, t + jitter, ev.len * eighth, ev.vel * tr.volume, this.fog * (Math.random() * 2 - 1) * 35);
+          if (typeof n === 'string') drum(ctx, out, n, t, ev.vel * tr.volume);
+          else tone(ctx, out, tr.instrument, n, t, ev.len * eighth, ev.vel * tr.volume);
         }
       }
     });
