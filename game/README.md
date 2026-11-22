@@ -45,9 +45,10 @@ Zahlenstrahl, Runden):
 Tüftlerin Grete, vier Stationen:
 - **Das Rechenwerk** (`ColumnPuzzle`, Z12): schriftlich addieren (Übertrag selbst schieben) und
   subtrahieren (selbst entbündeln), Spalte für Spalte
-- **Die Frachtwaage** (`MultiplyPuzzle`, Z12): schriftlich multiplizieren, bei zweistelligem Faktor
-  Zeile für Zeile wie im Heft
-- **Die Beute teilen** (`DividePuzzle`, Z12, Z21): schriftlich dividieren, danach die Probe
+- **Die Frachtwaage** (`MultiplyPuzzle`, Z12): schriftlich multiplizieren wie im Heft, Ziffer für
+  Ziffer, Überträge klein notiert; bei zweistelligem Faktor Zeile für Zeile, dann zusammenzählen
+- **Die Beute teilen** (`DividePuzzle`, Z12, Z21): schriftlich dividieren Schritt für Schritt
+  (wie oft passt es, mal nehmen, abziehen, herunterholen), danach die Probe als schriftliche Multiplikation
 - **Die Runentafel** (`TermPuzzle`, Z22–Z25): Fachbegriffe, Punkt vor Strich, Klammern setzen,
   Sachaufgabe als Term, geschickt rechnen
 - **Finale: Der Zahlenautomat** am alten Tor (`AutomatonPuzzle`, Z27): Rückwärtsrechnen. Dahinter

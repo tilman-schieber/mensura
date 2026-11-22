@@ -354,6 +354,9 @@ interface Playing {
 
 const LOOKAHEAD = 0.25;
 
+/** Musik insgesamt leiser als Stimme und Geräusche; der Regler in den Einstellungen skaliert darauf */
+const MUSIC_LEVEL = 0.6;
+
 class MusicPlayer {
   private master?: GainNode;
   private duck?: GainNode;
@@ -373,7 +376,7 @@ class MusicPlayer {
     const ctx = context();
     if (!this.master) {
       this.master = ctx.createGain();
-      this.master.gain.value = loadPrefs().music;
+      this.master.gain.value = loadPrefs().music * MUSIC_LEVEL;
       this.duck = ctx.createGain();
       this.filter = ctx.createBiquadFilter();
       this.filter.type = 'lowpass';
@@ -400,7 +403,7 @@ class MusicPlayer {
 
   setVolume(v: number): void {
     this.setup();
-    this.master!.gain.setTargetAtTime(v, context().currentTime, 0.05);
+    this.master!.gain.setTargetAtTime(v * MUSIC_LEVEL, context().currentTime, 0.05);
   }
 
   /** Lied wechseln (mit Überblendung). Ein laufendes Lied mit gleicher id läuft einfach weiter. */

@@ -70,7 +70,7 @@ export class PaintPuzzle extends PuzzleScene {
 
     const g = this.add.graphics();
     const unit = Math.min(34, 280 / (t.a + t.b * 0.5), 220 / (t.c + t.b * 0.5));
-    drawCuboid(g, 80, 400, t.a, t.b, t.c, unit, false, { front: 0xb8834a, top: t.lid ? 0xd8a86a : 0x3a2408, side: 0x8a5a2e, line: 0x2a1a08 });
+    drawCuboid(g, 80, 400, t.a, t.b, t.c, unit, false, { front: 0xb8834a, top: 0xd8a86a, side: 0x8a5a2e, line: 0x2a1a08 }, !t.lid);
     r.add(g);
     r.add(text(this, 80 + (t.a * unit) / 2, 420, `${t.a} cm`, 16, COLORS.goldText));
     r.add(text(this, 48, 400 - (t.c * unit) / 2, `${t.c} cm`, 16, COLORS.goldText));

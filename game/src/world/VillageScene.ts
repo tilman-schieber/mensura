@@ -280,9 +280,9 @@ export class VillageScene extends WorldScene {
     this.terrain = new Terrain(this, 'tiles-village', this.cache.json.get('tiles-village-data') as TilesetData, v);
     this.buildGround();
 
-    // Haus von Meisterin Elle
-    this.placeObject('house-elle', 7, 7);
-    this.block(5, 3, 9, 6);
+    // Haus von Meisterin Elle: die Spitze des Sockels steht mittig auf dem Weg nach Süden
+    this.placeObject('house-elle', 7.75, 7);
+    this.block(6, 3, 9, 6);
 
     // Mineneingang oben rechts
     const mine = this.placeObject('mine-entrance', 26, 4);
@@ -294,7 +294,7 @@ export class VillageScene extends WorldScene {
 
     // Bäume am Rand und verstreut, verschiedene Arten
     const trees: [number, number, string][] = [
-      [3, 9, 'tree-oak'], [10, 5, 'tree-birch'], [14, 9, 'tree-autumn'], [29, 9, 'tree-autumn'],
+      [3, 9, 'tree-oak'], [11, 5, 'tree-birch'], [14, 9, 'tree-autumn'], [29, 9, 'tree-autumn'],
       [16, 0, 'tree-pine'], [24, 16, 'tree-apple'], [31, 16, 'tree-autumn'], [32, 3, 'tree-pine'], [30, 6, 'tree-oak'],
     ];
     // Die alte Eiche oben links fällt Harald für das Vorratslager (Bauplatz ab dem Ende von Klasse 5)
@@ -323,7 +323,7 @@ export class VillageScene extends WorldScene {
     this.addInteractable({ target: table, stand: { x: 5, y: 9 }, onInteract: () => this.mapTable(), review: 'MapTablePuzzle', marker: () => (getFlag('temple_done') && !getFlag('map_done') ? '!' : null) });
 
     // Eule Pünktchen sitzt auf Elles Dach
-    const owl = this.placeObject('owl', 6.2, 3.4, 0.55).setDepth(8 * TILE);
+    const owl = this.placeObject('owl', 6.95, 3.4, 0.55).setDepth(8 * TILE);
     this.tweens.add({ targets: owl, angle: { from: -4, to: 4 }, duration: 1600, yoyo: true, repeat: -1, ease: 'sine.inout' });
     this.addInteractable({
       target: owl,

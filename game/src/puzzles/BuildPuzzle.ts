@@ -4,7 +4,7 @@ import { getLevel } from '../learn/progress';
 import type { SkillId } from '../learn/skills';
 import { createNumpad } from '../ui/numpad';
 import { COLORS, GAME_WIDTH, text } from '../ui/theme';
-import { drawCuboid } from './cuboid';
+import { cuboidLabels, drawCuboid } from './cuboid';
 import { PuzzleScene } from './PuzzleScene';
 
 // Eichstadt ausbauen: Bevor gebaut wird, wird gerechnet. Jedes Bauprojekt hat zwei
@@ -52,6 +52,16 @@ function drawPlot(a: number, b: number, unit: string) {
     r.add(text(scene, x + w / 2, y + h + 18, `${a} ${unit}`, 18, COLORS.goldText));
     r.add(text(scene, x - 34, y + h / 2, `${b} ${unit}`, 18, COLORS.goldText));
     r.add(text(scene, x + w + 34, y + h / 2, `${b} ${unit}`, 18, COLORS.goldText));
+  };
+}
+
+/** Kiste in Schrägansicht mit Meter-Raster und allen drei Maßen; `open`: ohne Deckel */
+function drawCrate(a: number, b: number, c: number, open: boolean) {
+  return (scene: Phaser.Scene, g: Phaser.GameObjects.Graphics, r: Phaser.GameObjects.Container) => {
+    const u = Math.min(46, 300 / (a + b * 0.5), 210 / (c + b * 0.5));
+    const x = 140 + Math.max(0, (300 - (a + b * 0.5) * u) / 2);
+    drawCuboid(g, x, 400, a, b, c, u, true, undefined, open);
+    for (const l of cuboidLabels(x, 400, a, b, c, u, 'm')) r.add(text(scene, l.x, l.y, l.s, 17, COLORS.goldText));
   };
 }
 
@@ -241,12 +251,7 @@ export const PROJECTS: BuildProject[] = [
           skills: ['M15'],
           hints: ['Eine Schicht am Boden: Länge mal Breite.', 'So viele Schichten, wie die Kiste hoch ist.', `${a} · ${b} · ${c}`],
           mistake: (v) => (v === a * b ? 'Das ist nur die unterste Schicht.' : v === a + b + c ? 'Nicht zusammenzählen: Länge mal Breite mal Höhe.' : null),
-          draw: (scene, g, r) => {
-            const u = Math.min(46, 260 / (a + b * 0.5), 200 / (c + b * 0.5));
-            drawCuboid(g, 140, 400, a, b, c, u, true);
-            r.add(text(scene, 140 + (a * u) / 2, 420, `${a} m`, 17, COLORS.goldText));
-            r.add(text(scene, 112, 400 - (c * u) / 2, `${c} m`, 17, COLORS.goldText));
-          },
+          draw: drawCrate(a, b, c, false),
           done: `${a} · ${b} · ${c} = ${a * b * c} m³ Korn.`,
         };
       },
@@ -263,7 +268,7 @@ export const PROJECTS: BuildProject[] = [
           hints: ['Ohne Deckel: ein Boden und vier Wände.', `Boden ${a} · ${b}, zwei Wände ${a} · ${c}, zwei Wände ${b} · ${c}.`, `${a * b} + 2 · ${a * c} + 2 · ${b * c}`],
           mistake: (v) =>
             v === 2 * (a * b + a * c + b * c) ? 'Das ist mit Deckel. Die Kiste ist oben offen!' : v === a * b * c ? 'Das ist das Volumen. Gefragt ist die Fläche der Bretter.' : null,
-          draw: (_scene, g) => drawCuboid(g, 140, 400, a, b, c, Math.min(46, 260 / (a + b * 0.5), 200 / (c + b * 0.5)), false),
+          draw: drawCrate(a, b, c, true),
           done: `${a * b} + ${2 * a * c} + ${2 * b * c} = ${area} m² Holz.`,
         };
       },
