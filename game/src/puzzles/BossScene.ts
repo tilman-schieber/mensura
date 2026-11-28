@@ -52,6 +52,7 @@ export abstract class BossScene extends Phaser.Scene {
   private hits = 0;
   private hearts = HEARTS;
   private busy = false;
+  private exiting = false;
   private heartIcons: Phaser.GameObjects.Text[] = [];
   private hpBar!: Phaser.GameObjects.Graphics;
   private timeBar!: Phaser.GameObjects.Graphics;
@@ -68,6 +69,7 @@ export abstract class BossScene extends Phaser.Scene {
     this.hits = 0;
     this.hearts = HEARTS;
     this.busy = false;
+    this.exiting = false;
     this.heartIcons = [];
     this.timeLeft = null;
     this.timed = loadSave().settings.battleTimer;
@@ -93,8 +95,10 @@ export abstract class BossScene extends Phaser.Scene {
     text(this, GAME_WIDTH / 2, 22, c.title, 24, COLORS.goldText);
     this.hpBar = this.add.graphics();
     this.timeBar = this.add.graphics();
-    for (let i = 0; i < HEARTS; i++) this.heartIcons.push(text(this, 40 + i * 34, 30, '♥', 30, '#e0564a'));
+    button(this, 44, 30, 'X', () => this.retreat(), { width: 44, height: 44, size: 20 });
+    for (let i = 0; i < HEARTS; i++) this.heartIcons.push(text(this, 90 + i * 34, 30, '♥', 30, '#e0564a'));
     button(this, GAME_WIDTH - 60, 30, 'Hinweis', () => this.feedback.setText(this.hint), { width: 110, height: 44, size: 18 });
+    this.input.keyboard?.on('keydown-ESC', () => this.retreat());
 
     this.prompt = text(this, GAME_WIDTH / 2, 330, '', 24, COLORS.text);
     this.feedback = text(this, GAME_WIDTH / 2, GAME_HEIGHT - 22, '', 19, COLORS.goldText);
@@ -244,9 +248,21 @@ export abstract class BossScene extends Phaser.Scene {
       this.tweens.add({ targets: p, y: p.y - randInt(40, 140), alpha: 0, duration: randInt(900, 2000), delay: randInt(0, 800) });
     }
     this.time.delayedCall(2800, () => {
+      if (this.exiting) return;
+      this.exiting = true;
       const cb = this.onDone;
       this.scene.stop();
       cb?.(true);
     });
+  }
+
+  /** Kampf abbrechen (z. B. um in den Einstellungen den Zeitdruck abzuschalten). */
+  private retreat(): void {
+    if (this.exiting || this.phase >= this.config.phases) return;
+    this.exiting = true;
+    this.timeLeft = null;
+    const cb = this.onDone;
+    this.scene.stop();
+    cb?.(false);
   }
 }

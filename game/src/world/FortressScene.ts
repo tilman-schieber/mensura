@@ -1,7 +1,7 @@
-import { music } from '../audio/music';
 import Phaser from 'phaser';
 import { drawCuboid } from '../puzzles/cuboid';
-import { getFlag, setFlag } from '../save';
+import { getFlag, loadSave, setFlag } from '../save';
+import { nextStoryGoal } from '../story';
 import { TILE, WorldScene, type GoblinVisit } from './WorldScene';
 import type { Cell } from './pathfind';
 import { Terrain, vertexGrid, type TilesetData } from './terrain';
@@ -206,10 +206,7 @@ export class FortressScene extends WorldScene {
       setFlag('fort_done');
       this.clearFog();
       this.updateGoal();
-      void music.sting('fanfare');
-      const s = this.add.image(this.player.x, this.player.y - 60, 'splitter').setDepth(20_000).setScale(0.2).setTint(0xb8c8ff);
-      this.tweens.add({ targets: s, scale: 1, y: s.y - 20, duration: 900, ease: 'back.out' });
-      this.tweens.add({ targets: s, alpha: 0, scale: 0.3, y: this.player.y - 20, delay: 3200, duration: 700, onComplete: () => s.destroy() });
+      this.showSplitter(0xb8c8ff);
       this.say(
         [
           { speaker: 'Baumeister Quadro', text: 'Der Wächter ist frei! Und sieh: In seinem Inneren lag ein Splitter, das Urmaß des Raums.' },
@@ -245,6 +242,6 @@ export class FortressScene extends WorldScene {
     else if (this.stationsDone() < 4) this.setGoal(`Hilf Quadro an vier Stellen (${this.stationsDone()} von 4)`);
     else if (!getFlag('fort_boss')) this.setGoal('Bezwinge den Kubus-Wächter');
     else if (!getFlag('elle_space')) this.setGoal('Bring den Splitter des Raums zu Meisterin Elle');
-    else this.setGoal('Weiter üben oder Fortsetzung abwarten …');
+    else this.setGoal(nextStoryGoal(loadSave().flags));
   }
 }

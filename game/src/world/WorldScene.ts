@@ -4,7 +4,7 @@ import { music } from '../audio/music';
 import { DECO, DECO_ANIM, DECO_SCALE, SHADOW_KEYS } from './deco';
 import { PAGES, pageById } from '../messbuch';
 import { getFlag, loadSave, setFlag, writeSave } from '../save';
-import { GIVER_HOME, addFunken, askText, clearSpot, funken, giverState, isPending, markAsked, pendingSpots, spotById, todaysReview, turnIn } from '../learn/review';
+import { GIVER_HOME, addFunken, askText, clearSpot, funken, giverState, isPending, markAsked, pendingSpots, spotById, todaysReview, turnIn, type ReviewSpot } from '../learn/review';
 import { COLORS, FONT, smooth } from '../ui/theme';
 import type { HudScene } from '../scenes/HudScene';
 import type { DialogLine } from '../ui/dialog';
@@ -58,6 +58,11 @@ export interface Interactable {
    * Bitte und Abgabe (blaues „!“ und „?“), sonst redet die Figur wie immer.
    */
   giver?: string;
+  /**
+   * Direktstart des Rätsels, wenn diese Figur gleichzeitig Auftraggeber und Station ist
+   * (z. B. Mira am Marktstand, Rudolf bei der Umfrage): verhindert dreifaches Antippen.
+   */
+  startReview?: () => void;
 }
 
 /** Ziele, die nur „nichts mehr zu tun“ bedeuten; dann zeigt das Hud lieber die Tagesaufgaben */
@@ -279,7 +284,7 @@ export abstract class WorldScene extends Phaser.Scene {
   }
 
   /** Graue Schwaden um jede Station, an der heute Nebel liegt */
-  private drawReviewFog(): void {
+  protected drawReviewFog(): void {
     for (const i of this.interactables) {
       if (!i.review || !isPending(this.spotId(i.review)) || this.reviewFog.has(i.review)) continue;
       const b = i.target.getBounds();
@@ -293,6 +298,15 @@ export abstract class WorldScene extends Phaser.Scene {
       }
       this.reviewFog.set(i.review, puffs);
     }
+  }
+
+  /** Der Splitter schwebt über der Figur und verschwindet in der Tasche. */
+  protected showSplitter(tint?: number): void {
+    void music.sting('fanfare');
+    const s = this.add.image(this.player.x, this.player.y - 60, 'splitter').setDepth(20_000).setScale(0.2);
+    if (tint !== undefined) s.setTint(tint);
+    this.tweens.add({ targets: s, scale: 1, y: s.y - 20, duration: 900, ease: 'back.out' });
+    this.tweens.add({ targets: s, alpha: 0, scale: 0.3, y: this.player.y - 20, delay: 3200, duration: 700, onComplete: () => s.destroy() });
   }
 
   /** Nebel vertrieben: Schwaden lösen sich in Licht auf */
@@ -318,7 +332,16 @@ export abstract class WorldScene extends Phaser.Scene {
       addFunken(STATION_REWARD);
       const now = clearSpot(id);
       this.dissolveReviewFog(puzzle);
-      const giver = spotById(id)?.giver;
+      const spot = spotById(id);
+      const giver = spot?.giver;
+      // Ist die Station gleichzeitig der Auftraggeber (Mira, Rudolf), direkt abgeben statt noch einmal antippen
+      const selfTurnIn = !!spot && !!giver && this.interactables.some((i) => i.review === puzzle && i.giver === giver);
+      if (selfTurnIn && spot && giver) {
+        this.hud().setFunken(funken());
+        this.setGoal(this.lastGoal);
+        this.turnInDialog(giver, spot, STATION_REWARD);
+        return;
+      }
       const label = giver ? `Nebel vertrieben! Zurück zu ${giver.split(' ').pop()}` : 'Nebel vertrieben!';
       this.hud().gainFunken(STATION_REWARD + now, funken(), label);
       this.setGoal(this.lastGoal);
@@ -454,10 +477,12 @@ export abstract class WorldScene extends Phaser.Scene {
       const giver = i.giver;
       const talk = i.onInteract;
       const marker = i.marker;
+      const selfSpot = i.review ? this.spotId(i.review) : undefined;
+      const startReview = i.startReview;
       i.onInteract = () => {
         if (i.target instanceof Phaser.GameObjects.Sprite) this.faceToPlayer(i.target);
         // Die Geschichte geht vor: Hat die Figur gerade ein eigenes „!“ oder „?“, redet sie zuerst darüber
-        if (marker?.() || !this.dailyTalk(giver)) talk();
+        if (marker?.() || !this.dailyTalk(giver, selfSpot, startReview)) talk();
       };
       i.marker = () => marker?.() ?? this.giverMarker(giver);
     }
@@ -472,33 +497,45 @@ export abstract class WorldScene extends Phaser.Scene {
     return st.turnIn ? 'dailyDone' : st.ask ? 'daily' : null;
   }
 
+  /** Dankesdialog und Abgabe einer Tagesaufgabe (mit optionalem Tagesbonus). */
+  private turnInDialog(giver: string, spot: ReviewSpot, extraShown = 0): void {
+    this.say([{ speaker: giver, text: spot.thanks ?? 'Danke dir!' }], () => {
+      const got = turnIn(spot.id);
+      this.hud().gainFunken(got.funken + extraShown, funken(), 'Aufgabe abgegeben!');
+      this.setGoal(this.lastGoal);
+      if (got.bonus) {
+        this.time.delayedCall(1600, () =>
+          this.say([
+            {
+              speaker: 'Eule Pünktchen',
+              text:
+                got.streak > 1
+                  ? `Alle Tagesaufgaben erledigt, schon ${got.streak} Tage hintereinander! Morgen hat jemand Neues eine Bitte.`
+                  : 'Alle Tagesaufgaben für heute erledigt! Morgen hat bestimmt jemand Neues eine Bitte.',
+            },
+          ]),
+        );
+      }
+    });
+  }
+
   /** Bitte aussprechen oder Abgabe annehmen. false = die Figur hat heute nichts dazu zu sagen. */
-  protected dailyTalk(giver: string): boolean {
+  protected dailyTalk(giver: string, selfSpot?: string, startReview?: () => void): boolean {
     const st = giverState(giver);
     if (st.turnIn) {
-      const spot = st.turnIn;
-      this.say([{ speaker: giver, text: spot.thanks ?? 'Danke dir!' }], () => {
-        const got = turnIn(spot.id);
-        this.hud().gainFunken(got.funken, funken(), 'Aufgabe abgegeben!');
-        this.setGoal(this.lastGoal);
-        if (got.bonus) {
-          this.time.delayedCall(1600, () =>
-            this.say([
-              {
-                speaker: 'Eule Pünktchen',
-                text:
-                  got.streak > 1
-                    ? `Alle Tagesaufgaben erledigt, schon ${got.streak} Tage hintereinander! Morgen hat jemand Neues eine Bitte.`
-                    : 'Alle Tagesaufgaben für heute erledigt! Morgen hat bestimmt jemand Neues eine Bitte.',
-              },
-            ]),
-          );
-        }
-      });
+      this.turnInDialog(giver, st.turnIn);
       return true;
     }
     if (st.ask) {
       const spot = st.ask;
+      if (selfSpot && spot.id === selfSpot && startReview) {
+        this.say([{ speaker: giver, text: askText(spot) }], () => {
+          markAsked(spot.id);
+          this.setGoal(this.lastGoal);
+          startReview();
+        });
+        return true;
+      }
       const here = spot.id.startsWith(`${this.scene.key}:`);
       this.say(
         [

@@ -35,6 +35,7 @@ export class FogBattleScene extends Phaser.Scene {
   private timer?: Phaser.Time.TimerEvent;
   private timeLimit = 0;
   private busy = false;
+  private exiting = false;
   private asked = new Set<string>();
 
   constructor() {
@@ -49,6 +50,7 @@ export class FogBattleScene extends Phaser.Scene {
     this.options = [];
     this.heartIcons = [];
     this.busy = false;
+    this.exiting = false;
     this.asked = new Set();
   }
 
@@ -71,7 +73,9 @@ export class FogBattleScene extends Phaser.Scene {
     }
 
     text(this, GAME_WIDTH / 2, 24, 'Nebelwesen!', 24, COLORS.goldText);
-    for (let i = 0; i < HEARTS; i++) this.heartIcons.push(text(this, 40 + i * 34, 30, '♥', 30, '#e0564a'));
+    button(this, 44, 30, 'X', () => this.retreat(), { width: 44, height: 44, size: 20 });
+    for (let i = 0; i < HEARTS; i++) this.heartIcons.push(text(this, 90 + i * 34, 30, '♥', 30, '#e0564a'));
+    this.input.keyboard?.on('keydown-ESC', () => this.retreat());
     this.timerBar = this.add.graphics();
     this.feedback = text(this, GAME_WIDTH / 2, GAME_HEIGHT - 24, '', 19, COLORS.goldText);
     this.question = text(this, GAME_WIDTH / 2, 292, '', 42, '#fff4c8').setStroke('#1a1f26', 8);
@@ -190,7 +194,14 @@ export class FogBattleScene extends Phaser.Scene {
     }
   }
 
+  private retreat(): void {
+    if (this.exiting || this.remaining <= 0) return;
+    this.finish(false);
+  }
+
   private finish(won: boolean): void {
+    if (this.exiting) return;
+    this.exiting = true;
     this.timer?.remove();
     const cb = this.onDone;
     this.scene.stop();

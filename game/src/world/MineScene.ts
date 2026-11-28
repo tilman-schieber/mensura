@@ -1,7 +1,7 @@
-import { music } from '../audio/music';
 import Phaser from 'phaser';
 import { makeBlockTextures, blockKey } from '../puzzles/blocks';
-import { getFlag, setFlag } from '../save';
+import { getFlag, loadSave, setFlag } from '../save';
+import { nextStoryGoal } from '../story';
 import type { DialogLine } from '../ui/dialog';
 import { FONT, smooth } from '../ui/theme';
 import { TILE, WorldScene, type GoblinVisit } from './WorldScene';
@@ -375,20 +375,13 @@ export class MineScene extends WorldScene {
     );
   }
 
-  /** Der Splitter schwebt über der Figur und verschwindet in der Tasche. */
-  private showSplitter(): void {
-    void music.sting('fanfare');
-    const s = this.add.image(this.player.x, this.player.y - 60, 'splitter').setDepth(20_000).setScale(0.2);
-    this.tweens.add({ targets: s, scale: 1, y: s.y - 20, duration: 900, ease: 'back.out' });
-    this.tweens.add({ targets: s, alpha: 0, scale: 0.3, y: this.player.y - 20, delay: 3200, duration: 700, onComplete: () => s.destroy() });
-  }
-
   private updateGoal(): void {
     if (!getFlag('brom_intro')) this.setGoal('Sprich mit Vorarbeiter Brom');
     else if (this.stationsDone() < 3) this.setGoal(`Hilf an den Stationen (${this.stationsDone()} von 3)`);
     else if (!getFlag('koloss_done')) this.setGoal('Besiege den Erzkoloss');
     else if (!getFlag('mine_outer_done')) this.setGoal('Öffne den Tresor von König Durin');
     else if (!getFlag('elle_splitter')) this.setGoal('Bring den Splitter zu Meisterin Elle');
-    else this.setGoal('Weiter üben oder Fortsetzung abwarten …');
+    else if (!getFlag('deep_done')) this.setGoal('Fahr rechts mit dem Aufzug hinunter zum Rechenwerk');
+    else this.setGoal(nextStoryGoal(loadSave().flags));
   }
 }

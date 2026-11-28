@@ -119,6 +119,8 @@ export class LengthPuzzle extends PuzzleScene {
     r.add(pad.container);
 
     const factor = MM[t.from] / MM[t.to];
+    const steps = Math.round(Math.abs(Math.log10(factor)));
+    const stellen = steps === 1 ? '1 Stelle' : `${steps} Stellen`;
     this.hints = [
       factor > 1
         ? 'Du wirst kleiner, also brauchst du mehr kleine Einheiten: Die Zahl wird größer.'
@@ -126,7 +128,9 @@ export class LengthPuzzle extends PuzzleScene {
       'Die Einheitentreppe zeigt dir, womit du rechnen musst.',
       t.mixed
         ? `${t.mixed}: Rechne die Meter in cm um und zähle die cm dazu.`
-        : `Rechne mal ${factor >= 1 ? formatDecimal(factor) : `1 : ${formatDecimal(1 / factor)}`}: Das Komma rückt um ${Math.round(Math.abs(Math.log10(factor)))} Stellen nach ${factor > 1 ? 'rechts' : 'links'}.`,
+        : factor >= 1
+          ? `Rechne mal ${formatDecimal(factor)}: Das Komma rückt um ${stellen} nach rechts.`
+          : `Teile durch ${formatDecimal(1 / factor)}: Das Komma rückt um ${stellen} nach links.`,
     ];
   }
 

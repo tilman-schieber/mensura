@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { getFlag, setFlag } from '../save';
+import { getFlag, loadSave, setFlag } from '../save';
+import { nextStoryGoal } from '../story';
 import { isPending } from '../learn/review';
 import type { DialogLine } from '../ui/dialog';
 import { TILE, WorldScene } from './WorldScene';
@@ -239,6 +240,6 @@ export class MineDeepScene extends WorldScene {
     else if (this.stationsDone() < 4) this.setGoal(`Bring die Maschinen zum Laufen (${this.stationsDone()} von 4)`);
     else if (!getFlag('deep_done')) this.setGoal('Öffne das alte Tor mit dem Zahlenautomaten');
     else if (!getFlag('elle_deep')) this.setGoal('Erzähl Meisterin Elle, was unter dem Rechenwerk schläft');
-    else this.setGoal('Weiter üben oder Fortsetzung abwarten …');
+    else this.setGoal(nextStoryGoal(loadSave().flags));
   }
 }

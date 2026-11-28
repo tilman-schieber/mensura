@@ -34,11 +34,13 @@ export abstract class PuzzleScene extends Phaser.Scene {
   private owl!: Phaser.GameObjects.Image;
   private owlBubble!: Phaser.GameObjects.Graphics;
   private busy = false;
+  private closed = false;
 
   init(data: PuzzleData): void {
     this.data_ = data;
     this.rounds = data.rounds ?? 3;
     this.roundIndex = 0;
+    this.closed = false;
   }
 
   create(): void {
@@ -54,6 +56,9 @@ export abstract class PuzzleScene extends Phaser.Scene {
     text(this, GAME_WIDTH / 2, 44, this.title, 26, COLORS.goldText);
     this.roundLabel = text(this, GAME_WIDTH - 110, 44, '', 18, COLORS.muted);
     button(this, 70, 44, 'X', () => this.close(false), { width: 48, height: 44, size: 22 });
+    this.input.keyboard?.on('keydown-ESC', () => {
+      if (!this.busy) this.close(false);
+    });
 
     // Hinweis-Eule unten links
     button(this, 104, GAME_HEIGHT - 56, 'Hinweis', () => this.nextHint(), { width: 140, height: 48, size: 20 });
@@ -133,6 +138,8 @@ export abstract class PuzzleScene extends Phaser.Scene {
   }
 
   private close(solved: boolean): void {
+    if (this.closed) return;
+    this.closed = true;
     const onDone = this.data_.onDone;
     this.scene.stop();
     onDone?.(solved);

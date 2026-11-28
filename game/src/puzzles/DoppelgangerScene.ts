@@ -30,6 +30,7 @@ export class DoppelgangerScene extends Phaser.Scene {
   private hits = 0;
   private hearts = HEARTS;
   private busy = false;
+  private exiting = false;
   private ox = 0;
   private oy = 0;
   private me!: Phaser.GameObjects.Sprite;
@@ -55,6 +56,7 @@ export class DoppelgangerScene extends Phaser.Scene {
     this.hits = 0;
     this.hearts = HEARTS;
     this.busy = false;
+    this.exiting = false;
     this.heartIcons = [];
     this.timeLeft = null;
     this.timed = loadSave().settings.battleTimer;
@@ -69,12 +71,14 @@ export class DoppelgangerScene extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0, 0).setOrigin(0).setInteractive();
 
     text(this, GAME_WIDTH / 2, 22, 'Der Spiegel-Doppelgänger', 24, COLORS.goldText);
-    for (let i = 0; i < HEARTS; i++) this.heartIcons.push(text(this, 40 + i * 34, 30, '♥', 30, '#e0564a'));
+    button(this, 44, 30, 'X', () => this.retreat(), { width: 44, height: 44, size: 20 });
+    for (let i = 0; i < HEARTS; i++) this.heartIcons.push(text(this, 90 + i * 34, 30, '♥', 30, '#e0564a'));
     this.hpBar = this.add.graphics();
     this.timeBar = this.add.graphics();
     this.prompt = text(this, GAME_WIDTH / 2, 76, '', 21, COLORS.text);
     this.feedback = text(this, GAME_WIDTH / 2, GAME_HEIGHT - 22, '', 18, COLORS.goldText);
     button(this, GAME_WIDTH - 60, 30, 'Hinweis', () => this.feedback.setText(this.hint()), { width: 110, height: 44, size: 18 });
+    this.input.keyboard?.on('keydown-ESC', () => this.retreat());
 
     // Spielfeld aus Marmorplatten
     this.ox = GAME_WIDTH / 2 - (COLS * CELL) / 2;
@@ -267,7 +271,15 @@ export class DoppelgangerScene extends Phaser.Scene {
     this.time.delayedCall(1800, () => this.nextRound());
   }
 
+  private retreat(): void {
+    if (this.exiting || this.phase >= PHASES.length) return;
+    this.timeLeft = null;
+    this.finish(false);
+  }
+
   private finish(won: boolean): void {
+    if (this.exiting) return;
+    this.exiting = true;
     const cb = this.onDone;
     this.scene.stop();
     cb?.(won);

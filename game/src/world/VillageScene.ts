@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { getFlag, loadSave, setFlag } from '../save';
+import { STORY_STEPS, nextStoryGoal } from '../story';
 import { addFunken, dailiesUnlocked, funken, isPending, markTold, spendFunken, spotById, todaysReview } from '../learn/review';
 import { PROJECTS, type BuildProject } from '../puzzles/BuildPuzzle';
 import { TILE, WorldScene } from './WorldScene';
@@ -16,90 +17,45 @@ const ROWS = 20;
 const GRASS = 1;
 const DIRT = 0;
 
-/** Regionen der Oberwelt in Schulreihenfolge. */
-interface Region {
-  /** öffnet sich, sobald dieser Merker gesetzt ist (der vorige Ort geschafft), null = sofort */
-  after: string | null;
-  done: string;
-  reported: string;
-  goGoal: string;
-  lockedGoal: string;
-  thanks: DialogLine[];
-}
-
-const REGIONS: Region[] = [
-  {
-    after: null,
-    done: 'mine_outer_done',
-    reported: 'elle_splitter',
-    goGoal: 'Geh zur Mine im Osten',
-    lockedGoal: '',
-    thanks: [
-      { speaker: 'Meisterin Elle', text: 'Das ist er! Ein Splitter des Urmaßes der Zahl. Sieh nur, wie die Farben ins Dorf zurückkehren.' },
-      { speaker: 'Meisterin Elle', text: 'Jedes Urmaß ist in zwei Hälften zerbrochen. Die andere Hälfte schläft tief unten in den Stollen. Dorthin gehen wir später, wenn du mehr gelernt hast.' },
-      { speaker: 'Meisterin Elle', text: 'Und hörst du das? Unten auf dem Markt ruft wieder jemand. Mira ist zurück, und Bürgermeister Rudolf auch!' },
-      { speaker: 'Meisterin Elle', text: 'Brom schreibt, das große Rechenwerk tief im Stollen steht still. Fahr mit dem Aufzug hinunter und hilf Grete, es wieder in Gang zu bringen.' },
-      { speaker: 'Meisterin Elle', text: 'Ruh dich aus, Lehrling. Deine Reise hat gerade erst begonnen.' },
-    ],
-  },
-  {
-    after: 'mine_outer_done',
-    done: 'deep_done',
-    reported: 'elle_deep',
-    goGoal: 'Fahr im Stellenstollen mit dem Aufzug zum Rechenwerk',
-    lockedGoal: 'Öffne zuerst den Tresor im Stellenstollen',
-    thanks: [
-      { speaker: 'Meisterin Elle', text: 'Das Rechenwerk läuft wieder? Brom hat mir schon einen Brief geschickt. Zwölf Seiten, alles doppelt nachgezählt.' },
-      { speaker: 'Meisterin Elle', text: 'Und unter dem Tor schläft ein Wächter aus Zahlen, die sich nicht teilen lassen? Das ist Vagors Werk. Dorthin gehen wir im nächsten Schuljahr.' },
-      { speaker: 'Meisterin Elle', text: 'Die nächste Spur führt nach Süden, zum Spiegeltempel. Dort ruht das Urmaß der Form.' },
-    ],
-  },
-  {
-    after: 'deep_done',
-    done: 'temple_done',
-    reported: 'elle_form',
-    goGoal: 'Folge dem Weg nach Süden zum Spiegeltempel',
-    lockedGoal: 'Bring zuerst das Rechenwerk in Gang',
-    thanks: [
-      { speaker: 'Meisterin Elle', text: 'Der Splitter der Form! Zwei von zehn Splittern sind geborgen.' },
-      { speaker: 'Meisterin Elle', text: 'Du siehst mich so seltsam an. Hat Lumen dir etwas in ihren Spiegeln gezeigt?' },
-      { speaker: 'Meisterin Elle', text: 'Die Große Brücke. Ja, Vagor und ich waren einmal Freunde. Mehr will ich dazu jetzt nicht sagen.' },
-      { speaker: 'Meisterin Elle', text: 'Im Norden liegt das Riesental. Dort hütet eine Riesin das Urmaß der Größe.' },
-    ],
-  },
-  {
-    after: 'temple_done',
-    done: 'valley_done',
-    reported: 'elle_size',
-    goGoal: 'Folge dem Weg nach Norden ins Riesental',
-    lockedGoal: 'Hol zuerst den Splitter aus dem Spiegeltempel',
-    thanks: [
-      { speaker: 'Meisterin Elle', text: 'Der Splitter der Größe! Drei von zehn.' },
-      { speaker: 'Meisterin Elle', text: 'Vagor hat wieder mit dir gesprochen? Hanna hat recht, er klingt traurig. Er war nicht immer so.' },
-      { speaker: 'Meisterin Elle', text: 'Flora, die Alchemistin, ist zurückgekommen. Hoffentlich explodiert diesmal nichts.' },
-      { speaker: 'Meisterin Elle', text: 'Hinter dem Fluss im Riesental steht die Würfelfestung. Dort ruht das Urmaß des Raums.' },
-    ],
-  },
-  {
-    after: 'valley_done',
-    done: 'fort_done',
-    reported: 'elle_space',
-    goGoal: 'Fahr im Riesental mit dem Boot zur Würfelfestung',
-    lockedGoal: 'Hilf zuerst der Riesin Hanna',
-    thanks: [
-      { speaker: 'Meisterin Elle', text: 'Der Splitter des Raums! Vier von zehn. Das ganze erste Jahr hast du gemeistert.' },
-      { speaker: 'Meisterin Elle', text: 'Hörst du den Hammer? Harald, der Schmied, ist wieder da. Jetzt ist Eichstadt fast wie früher.' },
-      { speaker: 'Meisterin Elle', text: 'Und was ist das? Ein Grundriss von Quadro … Die Zitadelle steht dort, wo die Brücke war.' },
-      { speaker: 'Meisterin Elle', text: 'Setz dich, Lehrling. Es ist Zeit, dass du die Wahrheit erfährst.' },
-      { speaker: 'Meisterin Elle', text: 'Vagor und ich haben die Große Brücke zusammen geplant. Er hat gerechnet, und ich sollte die Probe machen.' },
-      { speaker: 'Meisterin Elle', text: 'Ich habe ihm vertraut und die Probe weggelassen. Bei der Einweihung brach die Brücke. Alle fielen in den Fluss, und das ganze Land lachte über Vagor.' },
-      { speaker: 'Meisterin Elle', text: 'Seitdem gehe ich am Stock. Und seitdem glaubt Vagor, die Urmaße hätten ihn belogen.' },
-      { speaker: 'Meisterin Elle', text: 'Aber die Wahrheit ist: Ich hätte den Fehler finden können. Ich habe es nur nicht versucht.' },
-      { speaker: 'Meisterin Elle', text: 'Das fünfte Urmaß, der Teil, liegt weiter weg, und von jedem fehlt noch die zweite Hälfte. Die Wege dorthin öffnen sich im nächsten Schuljahr. Dann finden wir heraus, was an der Brücke wirklich geschah.' },
-      { speaker: 'Meisterin Elle', text: 'Bis dahin kriecht der Nebel immer wieder ein Stück zurück. Pünktchen fliegt jeden Morgen über das Land und sagt dir, wo er liegt und wer Hilfe braucht.' },
-    ],
-  },
-];
+/** Elles Antworten bei der Abgabe der einzelnen Etappen (Schlüssel = `StoryStep.reported`). */
+const THANKS: Record<string, DialogLine[]> = {
+  elle_splitter: [
+    { speaker: 'Meisterin Elle', text: 'Das ist er! Ein Splitter des Urmaßes der Zahl. Sieh nur, wie die Farben ins Dorf zurückkehren.' },
+    { speaker: 'Meisterin Elle', text: 'Jedes Urmaß ist in zwei Hälften zerbrochen. Die andere Hälfte schläft tief unten in den Stollen. Dorthin gehen wir später, wenn du mehr gelernt hast.' },
+    { speaker: 'Meisterin Elle', text: 'Und hörst du das? Unten auf dem Markt ruft wieder jemand. Mira ist zurück, und Bürgermeister Rudolf auch!' },
+    { speaker: 'Meisterin Elle', text: 'Brom schreibt, das große Rechenwerk tief im Stollen steht still. Fahr mit dem Aufzug hinunter und hilf Grete, es wieder in Gang zu bringen.' },
+    { speaker: 'Meisterin Elle', text: 'Ruh dich aus, Lehrling. Deine Reise hat gerade erst begonnen.' },
+  ],
+  elle_deep: [
+    { speaker: 'Meisterin Elle', text: 'Das Rechenwerk läuft wieder? Brom hat mir schon einen Brief geschickt. Zwölf Seiten, alles doppelt nachgezählt.' },
+    { speaker: 'Meisterin Elle', text: 'Und unter dem Tor schläft ein Wächter aus Zahlen, die sich nicht teilen lassen? Das ist Vagors Werk. Dorthin gehen wir im nächsten Schuljahr.' },
+    { speaker: 'Meisterin Elle', text: 'Die nächste Spur führt nach Süden, zum Spiegeltempel. Dort ruht das Urmaß der Form.' },
+  ],
+  elle_form: [
+    { speaker: 'Meisterin Elle', text: 'Der Splitter der Form! Zwei von zehn Splittern sind geborgen.' },
+    { speaker: 'Meisterin Elle', text: 'Du siehst mich so seltsam an. Hat Lumen dir etwas in ihren Spiegeln gezeigt?' },
+    { speaker: 'Meisterin Elle', text: 'Die Große Brücke. Ja, Vagor und ich waren einmal Freunde. Mehr will ich dazu jetzt nicht sagen.' },
+    { speaker: 'Meisterin Elle', text: 'Im Norden liegt das Riesental. Dort hütet eine Riesin das Urmaß der Größe.' },
+  ],
+  elle_size: [
+    { speaker: 'Meisterin Elle', text: 'Der Splitter der Größe! Drei von zehn.' },
+    { speaker: 'Meisterin Elle', text: 'Vagor hat wieder mit dir gesprochen? Hanna hat recht, er klingt traurig. Er war nicht immer so.' },
+    { speaker: 'Meisterin Elle', text: 'Flora, die Alchemistin, ist zurückgekommen. Hoffentlich explodiert diesmal nichts.' },
+    { speaker: 'Meisterin Elle', text: 'Hinter dem Fluss im Riesental steht die Würfelfestung. Dort ruht das Urmaß des Raums.' },
+  ],
+  elle_space: [
+    { speaker: 'Meisterin Elle', text: 'Der Splitter des Raums! Vier von zehn. Das ganze erste Jahr hast du gemeistert.' },
+    { speaker: 'Meisterin Elle', text: 'Hörst du den Hammer? Harald, der Schmied, ist wieder da. Jetzt ist Eichstadt fast wie früher.' },
+    { speaker: 'Meisterin Elle', text: 'Und was ist das? Ein Grundriss von Quadro … Die Zitadelle steht dort, wo die Brücke war.' },
+    { speaker: 'Meisterin Elle', text: 'Setz dich, Lehrling. Es ist Zeit, dass du die Wahrheit erfährst.' },
+    { speaker: 'Meisterin Elle', text: 'Vagor und ich haben die Große Brücke zusammen geplant. Er hat gerechnet, und ich sollte die Probe machen.' },
+    { speaker: 'Meisterin Elle', text: 'Ich habe ihm vertraut und die Probe weggelassen. Bei der Einweihung brach die Brücke. Alle fielen in den Fluss, und das ganze Land lachte über Vagor.' },
+    { speaker: 'Meisterin Elle', text: 'Seitdem gehe ich am Stock. Und seitdem glaubt Vagor, die Urmaße hätten ihn belogen.' },
+    { speaker: 'Meisterin Elle', text: 'Aber die Wahrheit ist: Ich hätte den Fehler finden können. Ich habe es nur nicht versucht.' },
+    { speaker: 'Meisterin Elle', text: 'Das fünfte Urmaß, der Teil, liegt weiter weg, und von jedem fehlt noch die zweite Hälfte. Die Wege dorthin öffnen sich im nächsten Schuljahr. Dann finden wir heraus, was an der Brücke wirklich geschah.' },
+    { speaker: 'Meisterin Elle', text: 'Bis dahin kriecht der Nebel immer wieder ein Stück zurück. Pünktchen fliegt jeden Morgen über das Land und sagt dir, wo er liegt und wer Hilfe braucht.' },
+  ],
+};
 
 /**
  * Dorfbewohner, die vor dem Nebel geflohen sind. Jeder abgegebene Splitter bringt einen zurück,
@@ -233,6 +189,9 @@ const SIGNPOST: { label: string; dx: number; dy: number }[] = [
 export class VillageScene extends WorldScene {
   private ruinStars: Record<string, Phaser.GameObjects.Text> = {};
   private board?: Phaser.GameObjects.Image;
+  private oldOak?: Phaser.GameObjects.Image;
+  private flowersAdded = false;
+  private plotsPlaced = new Set<string>();
   private wisps: { index: number; cell: Cell; count: number; sprite: Phaser.GameObjects.Image; calmUntil: number }[] = [];
 
   constructor() {
@@ -241,8 +200,8 @@ export class VillageScene extends WorldScene {
 
   /** Das Dorf wird mit jedem abgegebenen Splitter farbiger. */
   protected fogDensity(): number {
-    const back = REGIONS.filter((r) => getFlag(r.reported)).length;
-    return 0.8 * (1 - back / REGIONS.length);
+    const back = STORY_STEPS.filter((r) => getFlag(r.reported)).length;
+    return 0.8 * (1 - back / STORY_STEPS.length);
   }
 
   preload(): void {
@@ -267,6 +226,9 @@ export class VillageScene extends WorldScene {
   }
 
   protected buildWorld(entry?: string): Cell {
+    this.oldOak = undefined;
+    this.flowersAdded = false;
+    this.plotsPlaced.clear();
     // Wiese mit Wegen: vom Haus nach Süden, dann nach Osten, dann hoch zur Mine
     const v = vertexGrid(COLS, ROWS, GRASS, [
       [7, 7, 9, 13, DIRT],
@@ -297,11 +259,14 @@ export class VillageScene extends WorldScene {
       [3, 9, 'tree-oak'], [11, 5, 'tree-birch'], [14, 9, 'tree-autumn'], [29, 9, 'tree-autumn'],
       [16, 0, 'tree-pine'], [24, 16, 'tree-apple'], [31, 16, 'tree-autumn'], [32, 3, 'tree-pine'], [30, 6, 'tree-oak'],
     ];
-    // Die alte Eiche oben links fällt Harald für das Vorratslager (Bauplatz ab dem Ende von Klasse 5)
-    if (!getFlag('elle_space')) trees.push([2, 3, 'tree-oak']);
     for (const [x, y, key] of trees) {
       this.placeObject(key, x + 0.5, y + 1);
       this.block(x, y, x, y);
+    }
+    // Die alte Eiche oben links fällt Harald für das Vorratslager (Bauplatz ab dem Ende von Klasse 5)
+    if (!getFlag('elle_space')) {
+      this.oldOak = this.placeObject('tree-oak', 2.5, 4);
+      this.block(2, 3, 2, 3);
     }
 
     // Brunnen auf dem Marktplatz
@@ -360,12 +325,17 @@ export class VillageScene extends WorldScene {
     this.block(11, 0, 14, 2);
     // Marktplatz: unteres Gelände Wiese, oberes Pflaster
     new Terrain(this, 'tiles-village-cobble', data('village-cobble'), vertexGrid(COLS, ROWS, 0, [[6, 15, 14, 19, 1]]), { depth: -998, skip: 0 });
-    if (getFlag('elle_splitter')) {
-      const patches: [number, number, number, number, number][] = [
-        [14, 9, 17, 11, 1], [22, 14, 25, 16, 1], [4, 0, 7, 2, 1], [9, 0, 11, 3, 1], [22, 17, 25, 20, 1], [30, 14, 34, 17, 1],
-      ];
-      new Terrain(this, 'tiles-village-flowers', data('village-flowers'), vertexGrid(COLS, ROWS, 0, patches), { depth: -997, skip: 0 });
-    }
+    if (getFlag('elle_splitter')) this.addFlowers();
+  }
+
+  private addFlowers(): void {
+    if (this.flowersAdded) return;
+    this.flowersAdded = true;
+    const data = this.cache.json.get('tiles-village-flowers-data') as TilesetData;
+    const patches: [number, number, number, number, number][] = [
+      [14, 9, 17, 11, 1], [22, 14, 25, 16, 1], [4, 0, 7, 2, 1], [9, 0, 11, 3, 1], [22, 17, 25, 20, 1], [30, 14, 34, 17, 1],
+    ];
+    new Terrain(this, 'tiles-village-flowers', data, vertexGrid(COLS, ROWS, 0, patches), { depth: -997, skip: 0 });
   }
 
   // ---------- Weg ins Riesental (Norden) ----------
@@ -507,41 +477,49 @@ export class VillageScene extends WorldScene {
         this.block(x0, y0, x1, y1);
       }
       if (!getFlag(v.after)) continue;
-      if (v.house) {
-        this.placeObject(v.house.key, v.house.x, v.house.y);
-        const [x0, y0, x1, y1] = v.house.block;
-        this.block(x0, y0, x1, y1);
-      }
       this.spawnVillager(v);
     }
   }
 
   private spawnVillager(v: Villager, appear = false): void {
+    if (v.house) {
+      const house = this.placeObject(v.house.key, v.house.x, v.house.y);
+      const [x0, y0, x1, y1] = v.house.block;
+      this.block(x0, y0, x1, y1);
+      if (appear) {
+        house.setAlpha(0);
+        this.tweens.add({ targets: house, alpha: 1, duration: 1200 });
+      }
+    }
     const npc = this.addNpc(`npc-${v.key}`, v.cell, v.facing);
     if (appear) {
       npc.setAlpha(0);
       this.tweens.add({ targets: npc, alpha: 1, duration: 1200 });
     }
+    const q = v.quest;
+    const startQuest = () => {
+      if (!q) return;
+      this.startPuzzle(q.puzzle, (solved) => {
+        if (!solved || getFlag(q.flag)) return;
+        setFlag(q.flag);
+        if (q.flag === 'survey_done') this.drawSurveyPoster();
+        this.say(q.done);
+      }, q.rounds ?? 3);
+    };
     this.addInteractable({
       target: npc,
       stand: v.stand,
-      review: v.quest?.puzzle,
+      review: q?.puzzle,
       giver: v.first[0].speaker,
-      marker: () => (!getFlag(`met_${v.key}`) || (v.quest && !getFlag(v.quest.flag)) ? '!' : null),
+      startReview: q ? startQuest : undefined,
+      marker: () => (!getFlag(`met_${v.key}`) || (q && !getFlag(q.flag)) ? '!' : null),
       onInteract: () => {
         this.faceToPlayer(npc);
         const met = `met_${v.key}`;
-        const q = v.quest;
         const lines = getFlag(met) ? v.again : [...v.first, ...(q ? q.intro : [])];
         this.say(lines, () => {
           setFlag(met);
-          if (!q) return;
-          this.startPuzzle(q.puzzle, (solved) => {
-            if (!solved || getFlag(q.flag)) return;
-            setFlag(q.flag);
-            if (q.flag === 'survey_done') this.drawSurveyPoster();
-            this.say(q.done);
-          }, q.rounds ?? 3);
+          startQuest();
         });
       },
     });
@@ -565,7 +543,7 @@ export class VillageScene extends WorldScene {
     if (getFlag('survey_done')) this.drawSurveyPoster();
     this.addInteractable({
       target: board,
-      stand: { x: 15, y: 8 },
+      stand: { x: 12, y: 8 },
       onInteract: () =>
         this.say([
           { speaker: 'Plakat', text: 'Seit es Maße gibt: 100 Prozent mehr Streit! Gezeichnet, Vagor.' },
@@ -685,7 +663,7 @@ export class VillageScene extends WorldScene {
   // ---------- Nebel kriecht zurück: ein Nebelwesen im Dorf (Kopfrechnen) ----------
 
   private spawnReturningWisp(): void {
-    if (!isPending('Village:FogBattleScene')) return;
+    if (!isPending('Village:FogBattleScene') || this.wisps.some((w) => w.index < 0)) return;
     const cell = { x: 12, y: 13 };
     const sprite = this.add.image((cell.x + 0.5) * TILE, (cell.y + 0.4) * TILE, 'nebelwesen').setAlpha(0.85).setDepth((cell.y + 1) * TILE);
     this.tweens.add({ targets: sprite, y: sprite.y - 5, duration: 1400, yoyo: true, repeat: -1, ease: 'sine.inout' });
@@ -771,7 +749,8 @@ export class VillageScene extends WorldScene {
 
   private buildPlots(): void {
     for (const p of PROJECTS) {
-      if (!getFlag(p.after)) continue;
+      if (!getFlag(p.after) || this.plotsPlaced.has(p.id)) continue;
+      this.plotsPlaced.add(p.id);
       const plot = this.plotOf(p.id);
       const [x0, y0, x1, y1] = plot.area;
       if (getFlag(`built_${p.id}`)) {
@@ -914,46 +893,43 @@ export class VillageScene extends WorldScene {
       return;
     }
     // Splitter abgeben, falls einer im Gepäck ist
-    const carried = REGIONS.find((r) => getFlag(r.done) && !getFlag(r.reported));
+    const carried = STORY_STEPS.find((r) => getFlag(r.done) && !getFlag(r.reported));
     if (carried) {
       setFlag(carried.reported);
       this.clearFog();
       for (const v of VILLAGERS) if (v.after === carried.reported) this.spawnVillager(v, true);
-      this.say(carried.thanks, () => this.updateGoal());
+      if (carried.reported === 'elle_splitter') this.addFlowers();
+      if (carried.reported === 'elle_space' && this.oldOak) {
+        this.oldOak.destroy();
+        this.oldOak = undefined;
+        this.unblock(2, 3, 2, 3);
+      }
+      this.buildPlots();
+      if (carried.reported === 'elle_space') {
+        this.spawnReturningWisp();
+        this.drawReviewFog();
+      }
+      this.say(THANKS[carried.reported], () => this.updateGoal());
       return;
     }
-    if (getFlag('elle_splitter')) {
-      this.say([{ speaker: 'Meisterin Elle', text: 'Überall, wo du schon warst, kannst du jederzeit weiter üben.' }]);
-      return;
-    }
+    const open = STORY_STEPS.find((r) => !getFlag(r.done) && (!r.after || getFlag(r.after)));
     const ruinHint = getFlag('ruin_open')
       ? []
       : [{ speaker: 'Meisterin Elle', text: 'Und wenn du Zeit hast: Im Westen steht die Ruine der Alten. Ihre Zeichen hat seit Jahren niemand mehr gelesen.' }];
-    this.say([{ speaker: 'Meisterin Elle', text: 'Die Mine liegt im Osten. Folge einfach dem Weg.' }, ...ruinHint]);
+    if (open) {
+      this.say([{ speaker: 'Meisterin Elle', text: open.elleReminder }, ...ruinHint]);
+      return;
+    }
+    this.say([{ speaker: 'Meisterin Elle', text: 'Überall, wo du schon warst, kannst du jederzeit weiter üben.' }, ...ruinHint]);
   }
 
   private elleMarker(): '!' | '?' | null {
     if (!getFlag('elle_intro')) return '!';
-    return REGIONS.some((r) => getFlag(r.done) && !getFlag(r.reported)) ? '?' : null;
+    return STORY_STEPS.some((r) => getFlag(r.done) && !getFlag(r.reported)) ? '?' : null;
   }
 
   private updateGoal(): void {
-    if (!getFlag('elle_intro')) {
-      this.setGoal('Sprich mit Meisterin Elle');
-      return;
-    }
-    const carried = REGIONS.find((r) => getFlag(r.done) && !getFlag(r.reported));
-    if (carried) {
-      this.setGoal(carried.done === 'deep_done' ? 'Erzähl Meisterin Elle vom Rechenwerk' : 'Bring den Splitter zu Meisterin Elle');
-      return;
-    }
-    const open = REGIONS.find((r) => !getFlag(r.done) && (!r.after || getFlag(r.after)));
-    if (open) {
-      this.setGoal(open.goGoal);
-      return;
-    }
-    const locked = REGIONS.find((r) => !getFlag(r.done));
-    this.setGoal(locked ? locked.lockedGoal : 'Fortsetzung folgt …');
+    this.setGoal(nextStoryGoal(loadSave().flags));
   }
 
   private enterMine(): void {

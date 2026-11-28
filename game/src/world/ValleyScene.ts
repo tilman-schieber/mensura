@@ -1,6 +1,6 @@
-import { music } from '../audio/music';
 import Phaser from 'phaser';
-import { getFlag, setFlag } from '../save';
+import { getFlag, loadSave, setFlag } from '../save';
+import { nextStoryGoal } from '../story';
 import { TILE, WorldScene, type GoblinVisit } from './WorldScene';
 import type { Cell } from './pathfind';
 import { Terrain, vertexGrid, type TilesetData } from './terrain';
@@ -186,8 +186,6 @@ export class ValleyScene extends WorldScene {
       this.say([{ speaker: 'Riesin Hanna', text: 'Da fehlen noch Sterne! Von da unten siehst du Dinge, die ich glatt übersehe. Schau, wo noch keiner leuchtet.' }]);
     } else if (!getFlag('valley_boss')) {
       this.say([{ speaker: 'Riesin Hanna', text: 'Das ist Tupfi! Setz die Skalenkappe auf und hol ihn aus dem Nebel!' }]);
-    } else if (!getFlag('valley_done')) {
-      this.say([{ speaker: 'Riesin Hanna', text: 'Da, wo der Käfer saß, glitzert etwas! Heb es auf.' }]);
     } else {
       this.say([
         { speaker: 'Riesin Hanna', text: 'Komm jederzeit wieder, Kleines. Tupfi und ich messen inzwischen alles zweimal nach.' },
@@ -246,7 +244,7 @@ export class ValleyScene extends WorldScene {
       this.beetle?.destroy();
       this.beetle = undefined;
       this.unblock(14, 3, 16, 4);
-      this.showSplitter();
+      this.showSplitter(0xc8f0a8);
       setFlag('valley_done');
       this.clearFog();
       this.addLadybug();
@@ -327,18 +325,12 @@ export class ValleyScene extends WorldScene {
     this.tweens.add({ targets: g, x: x0 + 14, duration: 2600, yoyo: true, repeat: -1, ease: 'sine.inout', hold: 600 });
   }
 
-  private showSplitter(): void {
-    void music.sting('fanfare');
-    const s = this.add.image(this.player.x, this.player.y - 60, 'splitter').setDepth(20_000).setScale(0.2).setTint(0xc8f0a8);
-    this.tweens.add({ targets: s, scale: 1, y: s.y - 20, duration: 900, ease: 'back.out' });
-    this.tweens.add({ targets: s, alpha: 0, scale: 0.3, y: this.player.y - 20, delay: 3200, duration: 700, onComplete: () => s.destroy() });
-  }
-
   private updateGoal(): void {
     if (!getFlag('valley_intro')) this.setGoal('Sprich mit der Riesin Hanna');
     else if (this.stationsDone() < 4) this.setGoal(`Hilf Hanna an vier Stellen (${this.stationsDone()} von 4)`);
     else if (!getFlag('valley_boss')) this.setGoal('Verjage den Riesenkäfer');
     else if (!getFlag('elle_size')) this.setGoal('Bring den Splitter der Größe zu Meisterin Elle');
-    else this.setGoal('Weiter üben oder Fortsetzung abwarten …');
+    else if (!getFlag('fort_done')) this.setGoal('Fahr am Fluss mit dem Boot zur Würfelfestung');
+    else this.setGoal(nextStoryGoal(loadSave().flags));
   }
 }
