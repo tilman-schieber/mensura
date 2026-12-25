@@ -48,12 +48,12 @@ export class MultiplyPuzzle extends PuzzleScene {
     const t = makeTask(getLevel('Z12'));
     const r = this.round;
     r.add(text(this, GAME_WIDTH / 2, 88, `Jede Kiste wiegt ${t.a} kg. Auf der Waage stehen ${t.b} Kisten. Rechne ${t.a} · ${t.b} schriftlich.`, 20, COLORS.text));
-    this.prompt = text(this, GAME_WIDTH / 2, 372, '', 18, COLORS.muted);
+    this.prompt = text(this, GAME_WIDTH / 2, 364, '', 18, COLORS.muted);
     r.add(this.prompt);
     const layer = this.add.container(0, 0);
     r.add(layer);
     // Ziffern 0–9: jede Ziffer und jeder Übertrag kommt in ein Kästchen der Rechnung
-    for (let d = 0; d <= 9; d++) r.add(button(this, 219 + d * 58, 420, String(d), () => this.calc.digit(d), { width: 52, height: 52, size: 26 }));
+    for (let d = 0; d <= 9; d++) r.add(button(this, 219 + d * 58, 408, String(d), () => this.calc.digit(d), { width: 52, height: 52, size: 26 }));
 
     this.calc = new WrittenMultiply(this, layer, t.a, t.b, {
       prompt: (m) => {

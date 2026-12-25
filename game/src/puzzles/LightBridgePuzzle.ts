@@ -109,10 +109,12 @@ export class LightBridgePuzzle extends PuzzleScene {
     });
 
     const perpDir: Vec = [-d[1], d[0]];
+    // die Richtung nehmen, die von P aus noch aufs Raster passt
+    const fit = (v: Vec): Vec => (P[0] + v[0] >= 0 && P[0] + v[0] < COLS && P[1] + v[1] >= 0 && P[1] + v[1] < ROWS ? v : [-v[0], -v[1]]);
     this.hints = [
       kind === 'parallel' ? 'Parallel heißt: gleiche Richtung, nie schneiden, wie Schienen.' : 'Senkrecht heißt: rechter Winkel, wie die Ecke eines Blatts Papier.',
       `Zähl die Kästchen: a geht ${this.stepText(d)}.`,
-      kind === 'parallel' ? `Von P aus: ebenfalls ${this.stepText(d)}.` : `Von P aus zum Beispiel ${this.stepText(perpDir)}.`,
+      kind === 'parallel' ? `Von P aus zum Beispiel ${this.stepText(fit(d))}.` : `Von P aus zum Beispiel ${this.stepText(fit(perpDir))}.`,
     ];
   }
 

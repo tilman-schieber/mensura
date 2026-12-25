@@ -14,7 +14,7 @@ export interface DialogLine {
  */
 export function showDialog(scene: Phaser.Scene, lines: DialogLine[], onDone?: () => void): void {
   const w = GAME_WIDTH - 60;
-  const h = 150;
+  const h = 158;
   const x = 30;
   const y = GAME_HEIGHT - h - 20;
 
@@ -51,6 +51,10 @@ export function showDialog(scene: Phaser.Scene, lines: DialogLine[], onDone?: ()
     .setInteractive();
   root.add([blocker, bg, name, body, more]);
 
+  // Erst ab dem nächsten Bild annehmen: Derselbe Tastendruck (Leertaste), der den Dialog öffnet,
+  // darf ihn nicht gleich weiterblättern
+  let armed = false;
+  scene.game.events.once(Phaser.Core.Events.PRE_STEP, () => (armed = true));
   let i = 0;
   const show = () => {
     name.setText(lines[i].speaker);
@@ -58,6 +62,7 @@ export function showDialog(scene: Phaser.Scene, lines: DialogLine[], onDone?: ()
     speakLine(lines[i].speaker, lines[i].text);
   };
   const next = () => {
+    if (!armed) return;
     i += 1;
     if (i >= lines.length) {
       stopLine();

@@ -146,6 +146,8 @@ export abstract class WorldScene extends Phaser.Scene {
     for (const [key, x, y, block, scale] of DECO[this.scene.key] ?? []) {
       const img = this.placeObject(key, x + 0.5, y + 1, (scale ?? 1) * decoScale);
       if (block) this.block(x, y, x, y);
+      // über die Brücke läuft man hinweg: sie liegt am Boden, nicht vor der Figur
+      if (key === 'bridge') img.setDepth(-500);
       this.animateDeco(img, DECO_ANIM[key]);
     }
     this.ambient();
@@ -175,6 +177,7 @@ export abstract class WorldScene extends Phaser.Scene {
     this.events.once('shutdown', () => {
       for (const m of this.markers.values()) m.text.destroy();
       this.markers.clear();
+      if (this.nearArrow) this.hud().tweens.killTweensOf(this.nearArrow);
       this.nearArrow?.destroy();
     });
     this.reviewFog = new Map();
@@ -364,7 +367,10 @@ export abstract class WorldScene extends Phaser.Scene {
   protected placeObject(key: string, cellX: number, cellY: number, scale = 1): Phaser.GameObjects.Image {
     const img = this.add.image(cellX * TILE, cellY * TILE, key).setOrigin(0.5, 1).setScale(scale);
     img.setDepth(img.y);
-    if (SHADOW_KEYS.has(key)) this.groundShadow(img.x, this.footY(img), Math.min(img.displayWidth * 0.6, 64));
+    if (SHADOW_KEYS.has(key)) {
+      const shadow = this.groundShadow(img.x, this.footY(img), Math.min(img.displayWidth * 0.6, 64));
+      img.once(Phaser.GameObjects.Events.DESTROY, () => shadow.destroy());
+    }
     return img;
   }
 
@@ -504,7 +510,7 @@ export abstract class WorldScene extends Phaser.Scene {
       this.hud().gainFunken(got.funken + extraShown, funken(), 'Aufgabe abgegeben!');
       this.setGoal(this.lastGoal);
       if (got.bonus) {
-        this.time.delayedCall(1600, () =>
+        this.whenFree(1600, () =>
           this.say([
             {
               speaker: 'Eule Pünktchen',
@@ -569,6 +575,9 @@ export abstract class WorldScene extends Phaser.Scene {
   /** „!“ und „?“ über allem, was gerade etwas zu bieten hat (wie in Rollenspielen üblich) */
   private refreshMarkers(): void {
     if (!this.hudReady()) return;
+    // neuer Tag, während der Ort offen war: Schwaden von gestern weg, die von heute her
+    for (const p of [...this.reviewFog.keys()]) if (!isPending(this.spotId(p))) this.dissolveReviewFog(p);
+    this.drawReviewFog();
     for (const i of this.interactables) {
       const kind = i.target.active ? (i.marker?.() ?? (i.review && this.reviewFog.has(i.review) ? 'fog' : null)) : null;
       const old = this.markers.get(i);
@@ -868,12 +877,27 @@ export abstract class WorldScene extends Phaser.Scene {
 
   private interactNearby(): void {
     if (this.frozen) return;
+    // dasselbe Ding, das gerade leuchtet; wie beim Antippen erst hingehen
+    this.refreshNear();
+    const i = this.near?.i;
+    if (!i) return;
     const here = this.cellOf(this.player.x, this.player.y);
-    const i = this.interactables.find((it) => it.target.active && Math.abs(it.stand.x - here.x) <= 1 && Math.abs(it.stand.y - here.y) <= 1);
-    if (i) {
+    this.pending = i;
+    if (here.x === i.stand.x && here.y === i.stand.y) {
+      this.arrive();
+      return;
+    }
+    this.pathTo(i.stand);
+    // kein Weg dorthin (versperrt): dann von hier aus, wenn man direkt daneben steht
+    if (!this.path.length && Math.abs(i.stand.x - here.x) <= 1 && Math.abs(i.stand.y - here.y) <= 1) {
       this.pending = i;
       this.arrive();
     }
+  }
+
+  /** Etwas mit Verzögerung tun, aber erst, wenn gerade kein Dialog und kein Rätsel offen ist. */
+  protected whenFree(delay: number, fn: () => void): void {
+    this.time.delayedCall(delay, () => (this.frozen ? this.whenFree(200, fn) : fn()));
   }
 
   private face(dx: number, dy: number): void {
@@ -883,7 +907,7 @@ export abstract class WorldScene extends Phaser.Scene {
   update(time: number, delta: number): void {
     if (!this.player) return;
     this.placeMarkers(time);
-    this.playerShadow?.setPosition(this.player.x, this.footY(this.player)).setDepth(this.player.y - 1).setVisible(this.player.visible);
+    this.playerShadow?.setPosition(this.player.x, this.footY(this.player)).setDepth(this.player.y - 1).setVisible(this.player.visible && this.player.alpha > 0).setScale(this.player.scaleX);
     const step = (SPEED * delta) / 1000;
     let dx = 0;
     let dy = 0;

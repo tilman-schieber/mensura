@@ -57,7 +57,7 @@ export class VaultPuzzle extends PuzzleScene {
     this.time.delayedCall(500, () => void speakNumber(this.code));
 
     // Zahlwort erst als Hinweis
-    const wordText = text(this, 250, 360, '', 20, COLORS.goldText).setWordWrapWidth(360).setAlign('center');
+    const wordText = text(this, 250, 360, '', 20, COLORS.goldText).setWordWrapWidth(410).setAlign('center');
     r.add(wordText);
 
     const pad = createNumpad(this, 700, 300, (n) => this.check(n), 13);
@@ -67,10 +67,14 @@ export class VaultPuzzle extends PuzzleScene {
     const groups = this.code >= 1e9 ? 'Milliarden, Millionen, Tausender und Rest' : this.code >= 1e6 ? 'Millionen, Tausender und Rest' : 'Tausender und Rest';
     this.hints = [
       `Achte auf die Wörter Milliarde, Million und tausend. Sie teilen die Zahl in Dreiergruppen: ${groups}.`,
-      `Jede Dreiergruppe hat genau drei Ziffern. Fehlt etwas, schreibst du Nullen. So heißt der Code als Wort: „${words}“`,
+      `Jede Dreiergruppe hat genau drei Ziffern. Fehlt etwas, schreibst du Nullen. Links steht der Code jetzt als Wort.`,
       `Der Code hat ${String(this.code).length} Ziffern und fängt mit ${String(this.code)[0]} an.`,
     ];
-    this.onHintShowWords = () => wordText.setText(`„${words}“`);
+    this.onHintShowWords = () => {
+      wordText.setFontSize(20).setText(`„${words}“`);
+      // sehr lange Zahlwörter passen nicht in eine Zeile: lieber kleiner schreiben als mitten im Wort trennen
+      for (let size = 19; wordText.width > 420 && size >= 13; size--) wordText.setFontSize(size);
+    };
   }
 
   private onHintShowWords?: () => void;
@@ -94,7 +98,7 @@ export class VaultPuzzle extends PuzzleScene {
     const da = digitsOf(n, b.length);
     const db = digitsOf(this.code, b.length);
     const i = [...da.keys()].reverse().find((k) => da[k] !== db[k]) ?? 0;
-    const names = ['Einer', 'Zehner', 'Hunderter', 'Tausender', 'Zehntausender', 'Hunderttausender', 'Millionen', 'Zehnmillionen', 'Hundertmillionen', 'Milliarden', 'Zehnmilliarden', 'Hundertmilliarden'];
+    const names = ['Einern', 'Zehnern', 'Hundertern', 'Tausendern', 'Zehntausendern', 'Hunderttausendern', 'Millionen', 'Zehnmillionen', 'Hundertmillionen', 'Milliarden', 'Zehnmilliarden', 'Hundertmilliarden'];
     this.wrong(`Fast! Bei den ${names[i] ?? 'vorderen Stellen'} stimmt es noch nicht. Hör noch einmal hin.`);
   }
 }

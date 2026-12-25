@@ -1,7 +1,7 @@
 import { music } from '../audio/music';
 import Phaser from 'phaser';
 import { activeSlot, loadPrefs, loadSave, writePrefs, writeSave } from '../save';
-import { speakLine } from '../ui/dialogVoice';
+import { speakLine, stopLine } from '../ui/dialogVoice';
 import { panel, setButtonLabel } from '../ui/screens';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, button, text } from '../ui/theme';
 
@@ -29,7 +29,9 @@ export class SettingsScene extends Phaser.Scene {
 
     const labelX = x + 40;
     const ctrlX = x + w - 150;
-    let row = 150;
+    // im laufenden Spiel sind es sechs Zeilen: enger setzen, damit nichts an „Fertig“ stößt
+    const STEP = this.from === 'Menu' ? 50 : 54;
+    let row = this.from === 'Menu' ? 140 : 150;
     const label = (s: string) => text(this, labelX, row, s, 21, COLORS.text).setOrigin(0, 0.5);
 
     // Stimmen
@@ -40,10 +42,11 @@ export class SettingsScene extends Phaser.Scene {
       writePrefs(p);
       setButtonLabel(voiceBtn, this.onOff(p.voice));
       if (p.voice) this.sample();
+      else stopLine();
     }, { width: 150, height: 48, size: 20 });
 
     // Lautstärke in fünf Stufen
-    row += 54;
+    row += STEP;
     label('Lautstärke Stimmen');
     const bars = this.add.graphics();
     const vrow = row; // row wandert weiter; die Balken müssen in ihrer Zeile bleiben
@@ -67,7 +70,7 @@ export class SettingsScene extends Phaser.Scene {
     drawBars();
 
     // Musik in fünf Stufen
-    row += 54;
+    row += STEP;
     label('Musik');
     const mbars = this.add.graphics();
     const mrow = row;
@@ -92,18 +95,25 @@ export class SettingsScene extends Phaser.Scene {
 
     // Vollbild
     if (this.scale.fullscreen.available) {
-      row += 54;
+      row += STEP;
       label('Vollbild');
       const fsBtn = button(this, ctrlX, row, this.onOff(this.scale.isFullscreen), () => {
         if (this.scale.isFullscreen) this.scale.stopFullscreen();
         else this.scale.startFullscreen();
-        this.time.delayedCall(300, () => setButtonLabel(fsBtn, this.onOff(this.scale.isFullscreen)));
       }, { width: 150, height: 48, size: 20 });
+      // auch wenn der Browser das Vollbild selbst beendet (Esc)
+      const sync = () => setButtonLabel(fsBtn, this.onOff(this.scale.isFullscreen));
+      this.scale.on('enterfullscreen', sync);
+      this.scale.on('leavefullscreen', sync);
+      this.events.once('shutdown', () => {
+        this.scale.off('enterfullscreen', sync);
+        this.scale.off('leavefullscreen', sync);
+      });
     }
 
     // Zeitdruck gehört zum Spielstand, darum nur im laufenden Spiel
     if (this.from === 'Menu' && activeSlot()) {
-      row += 54;
+      row += STEP;
       label('Zeitdruck im Kampf');
       const timerBtn = button(this, ctrlX, row, this.onOff(loadSave().settings.battleTimer), () => {
         const save = loadSave();
@@ -111,12 +121,12 @@ export class SettingsScene extends Phaser.Scene {
         writeSave(save);
         setButtonLabel(timerBtn, this.onOff(save.settings.battleTimer));
       }, { width: 150, height: 48, size: 20 });
-      text(this, labelX, row + 22, 'Aus: Nebelwesen und Endgegner warten, bis du fertig bist.', 13, COLORS.muted).setOrigin(0, 0.5);
+      text(this, labelX, row + 22, 'Aus: Gegner warten, bis du fertig bist.', 13, COLORS.muted).setOrigin(0, 0.5);
     }
 
     // Wie in der Grundschule gelernt: Der Bildungsplan BW lässt „Abziehen oder Ergänzen“ offen
     if (this.from === 'Menu' && activeSlot()) {
-      row += 54;
+      row += STEP;
       label('Minus schriftlich');
       const names = { abziehen: 'Abziehen', ergaenzen: 'Ergänzen' } as const;
       const current = () => names[loadSave().settings.subtraction ?? 'abziehen'];
@@ -128,8 +138,12 @@ export class SettingsScene extends Phaser.Scene {
       }, { width: 150, height: 48, size: 20 });
     }
 
-    button(this, GAME_WIDTH / 2, GAME_HEIGHT - 72, 'Fertig', () => this.scene.stop(), { width: 200, height: 50, size: 21 });
-    this.input.keyboard?.on('keydown-ESC', () => this.scene.stop());
+    const close = () => {
+      stopLine();
+      this.scene.stop();
+    };
+    button(this, GAME_WIDTH / 2, GAME_HEIGHT - 72, 'Fertig', close, { width: 200, height: 50, size: 21 });
+    this.input.keyboard?.on('keydown-ESC', close);
   }
 
   private onOff(on: boolean): string {

@@ -81,7 +81,7 @@ export class RailPuzzle extends PuzzleScene {
     } else {
       r.add(text(this, GAME_WIDTH / 2, 100, 'Bei welcher Zahl steht die Lore?', 26, COLORS.text));
       this.placeCart(this.target);
-      const pad = createNumpad(this, 790, 420, (n) => this.checkRead(n), 8);
+      const pad = createNumpad(this, 838, 420, (n) => this.checkRead(n), 8);
       pad.container.setScale(0.62);
       r.add(pad.container);
     }

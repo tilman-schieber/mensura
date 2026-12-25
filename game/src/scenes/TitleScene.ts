@@ -186,7 +186,8 @@ export class TitleScene extends Phaser.Scene {
     if (current?.avatar) rows.push([`Weiterspielen: ${current.avatar.name}`, () => enterGame(this)]);
     else if (current && activeSlot()) rows.push(['Weiterspielen', () => enterGame(this)]);
     rows.push(['Neues Spiel', () => this.newGame()]);
-    if (filled.length) rows.push(['Spiel laden', () => this.scene.start('Slots', { mode: 'load', from: 'Title' })]);
+    // immer anbieten: Auch auf einem neuen Gerät muss man eine gesicherte Datei einlesen können
+    rows.push([filled.length ? 'Spiel laden' : 'Spielstände', () => this.scene.start('Slots', { mode: 'load', from: 'Title' })]);
     rows.push(['Einstellungen', () => this.scene.launch('Settings', { from: 'Title' }).bringToTop('Settings')]);
     rows.forEach(([label, action], i) => {
       const y = 290 + i * 56;
@@ -204,7 +205,9 @@ export class TitleScene extends Phaser.Scene {
         .setAlpha(0),
     );
     this.tweens.add({ targets: foot, alpha: 1, duration: 800, delay: 2300 });
-    this.input.keyboard?.on('keydown-ENTER', () => rows[0][1]());
+    this.input.keyboard?.on('keydown-ENTER', () => {
+      if (!this.scene.isActive('Settings')) rows[0][1]();
+    });
   }
 
   /** Erstes Spiel: gleich los. Sonst Platz wählen. */

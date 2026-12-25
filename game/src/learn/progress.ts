@@ -128,7 +128,9 @@ export function recordAttempt(skills: SkillId[], correct: boolean, hintsUsed = 0
       s.level = Math.max(0, s.level - 0.05);
       // Gleich morgen noch einmal, danach wieder in kürzerem Abstand
       s.interval = Math.max(1, Math.floor(s.interval / 2));
-      s.due = Math.min(s.due || Infinity, t + DAY);
+      // immer neu ab heute: Sonst bliebe ein überfälliger Skill fällig, und die nächste richtige
+      // Antwort (dieselbe Aufgabe noch einmal) verlängerte den Abstand gleich wieder
+      s.due = t + DAY;
     }
     save.progress[skill] = s;
   }

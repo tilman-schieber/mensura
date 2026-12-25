@@ -87,7 +87,7 @@ export function createNumpad(
   refresh();
 
   const onKey = (e: KeyboardEvent) => {
-    if (!c.visible) return;
+    if (!c.visible || e.repeat) return;
     if (/^[0-9]$/.test(e.key)) press(e.key);
     else if (opts.decimal && (e.key === ',' || e.key === '.')) press(',');
     else if (e.key === 'Backspace') back();

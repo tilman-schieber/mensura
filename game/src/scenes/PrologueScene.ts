@@ -35,6 +35,7 @@ export class PrologueScene extends Phaser.Scene {
 
   create(): void {
     this.done = false;
+    this.grey = undefined;
     this.cameras.main.setBackgroundColor(0x070d15);
     this.cameras.main.fadeIn(800);
     void music.play('prologue');
@@ -62,7 +63,8 @@ export class PrologueScene extends Phaser.Scene {
       const y = ARC_Y + Math.sin(a) * ARC_R;
       const glow = this.add.circle(x, y, 30, u.tint, 0).setBlendMode(Phaser.BlendModes.ADD);
       const img = this.add.image(x, y + 40, 'splitter').setTint(u.tint).setScale(1.4).setAlpha(0);
-      const label = smooth(this.add.text(x, y + 34, u.name, { fontFamily: FONT, fontSize: '19px', color: COLORS.goldText, resolution: 3 }).setOrigin(0.5, 0).setAlpha(0));
+      // Name über dem Splitter, leicht nach außen, damit ihn kein Nachbarsplitter verdeckt
+      const label = smooth(this.add.text(x + Math.cos(a) * 22, y - 36, u.name, { fontFamily: FONT, fontSize: '19px', color: COLORS.goldText, resolution: 3 }).setOrigin(0.5).setAlpha(0));
       this.stage.add([glow, img, label]);
       const delay = 400 + i * 420;
       this.tweens.add({ targets: img, alpha: 1, y, delay, duration: 700, ease: 'back.out' });
@@ -192,7 +194,15 @@ export class PrologueScene extends Phaser.Scene {
     if (this.done) return;
     this.done = true;
     stopLine();
+    // während des Ausblendens blättert kein Tipp mehr weiter (sonst spricht die nächste Zeile im Editor)
+    this.input.enabled = false;
+    if (this.input.keyboard) this.input.keyboard.enabled = false;
     this.cameras.main.fadeOut(500);
-    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Avatar', { returnTo: 'Village' }));
+    this.cameras.main.once('camerafadeoutcomplete', () => {
+      stopLine();
+      this.input.enabled = true;
+      if (this.input.keyboard) this.input.keyboard.enabled = true;
+      this.scene.start('Avatar', { returnTo: 'Village' });
+    });
   }
 }

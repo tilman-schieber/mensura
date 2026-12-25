@@ -105,7 +105,8 @@ async function start() {
     backgroundColor: COLORS.night,
     pixelArt: true,
     dom: { createContainer: true },
-    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    // Vollbild für das ganze #game-Element, damit das Namensfeld (DOM) im Vollbild sichtbar bleibt
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, fullscreenTarget: 'game' },
     input: { activePointers: 2 },
     // Im Testmodus (?test) läuft die Spielschleife per Timer, damit sie auch in einem
     // unsichtbaren Browser-Tab weiterläuft (requestAnimationFrame pausiert dort).
@@ -124,7 +125,7 @@ async function start() {
 
 // Browser spielen erst nach der ersten Berührung Ton ab
 const unlock = () => music.unlock();
-window.addEventListener('pointerdown', unlock);
-window.addEventListener('keydown', unlock);
+// (auf Touch-Geräten zählt erst das Loslassen als Berührung)
+for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(ev, unlock);
 
 start();

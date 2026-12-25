@@ -37,6 +37,8 @@ export class SymmetryPuzzle extends PuzzleScene {
     this.mode = pickByLevel<Mode>(level, ['zaehlen', 'finden', 'zaehlen', 'finden', 'punkt']);
     const pool = level < 0.4 ? SHAPES.filter((s) => EASY.includes(s.name)) : SHAPES;
     this.selected.clear();
+    this.spinning = false;
+    this.solvedNow = false;
     this.choiceGraphics = [];
     const r = this.round;
     this.axesLayer = this.add.graphics().setDepth(3);
@@ -47,6 +49,10 @@ export class SymmetryPuzzle extends PuzzleScene {
       'Stell dir vor, du faltest die Figur entlang einer Linie. Passen alle Ecken aufeinander?',
       'Punktsymmetrisch heißt: Dreht man die Figur um eine halbe Drehung, sieht sie genauso aus.',
     ];
+    // Beim Zählen und Suchen geht es nur um Achsen: dritter Hinweis dazu statt zur Punktsymmetrie
+    if (this.mode !== 'punkt') this.hints[2] = this.mode === 'zaehlen' ? 'Prüfe der Reihe nach: senkrecht, waagerecht, dann die schrägen Linien durch die Mitte.' : 'Ein Siegel gehört dazu, sobald es mindestens eine Faltlinie hat, an der beide Hälften aufeinanderpassen.';
+    // Bei der Frage nach der Punktsymmetrie zuerst der Hinweis, der dazu passt
+    if (this.mode === 'punkt') this.hints = [this.hints[2], 'Tipp auf „Drehen“ und vergleiche: Liegt die Figur nach der halben Drehung genauso da wie vorher?'];
 
     if (this.mode === 'finden') {
       r.add(text(this, GAME_WIDTH / 2, 88, 'Tippe alle Siegel an, die achsensymmetrisch sind!', 22, COLORS.text));
@@ -70,6 +76,8 @@ export class SymmetryPuzzle extends PuzzleScene {
         r.add([g, ring, hit]);
       });
       r.add(button(this, GAME_WIDTH / 2, 390, 'Siegel prüfen', () => this.checkFind(), { width: 220, height: 54, size: 22 }));
+      // Achsen über den Figuren (im Container zählt die Reihenfolge)
+      r.bringToTop(this.axesLayer);
       return;
     }
 
@@ -83,7 +91,7 @@ export class SymmetryPuzzle extends PuzzleScene {
     const g = this.add.graphics();
     drawShape(g, this.shape, 300, 250, 85);
     r.add(g);
-    this.axesLayer.setDepth(4);
+    r.bringToTop(this.axesLayer);
 
     if (this.mode === 'zaehlen') {
       r.add(text(this, GAME_WIDTH / 2, 88, 'Wie viele Symmetrieachsen hat dieses Siegel?', 22, COLORS.text));
@@ -101,12 +109,16 @@ export class SymmetryPuzzle extends PuzzleScene {
 
   private spin(g: Phaser.GameObjects.Graphics): void {
     // halbe Drehung um den Mittelpunkt der Figur (300|250) als Anschauung
+    if (this.spinning) return;
+    this.spinning = true;
     const c = this.add.container(300, 250);
     g.setPosition(-300, -250);
     c.add(g);
     this.round.add(c);
-    this.tweens.add({ targets: c, angle: 180, duration: 1200, ease: 'sine.inout', onComplete: () => {
+    // gedreht kurz stehen lassen, damit man vergleichen kann, dann zurück
+    this.tweens.add({ targets: c, angle: 180, duration: 1200, ease: 'sine.inout', hold: 900, onComplete: () => {
       c.setAngle(0);
+      this.spinning = false;
     } });
   }
 
@@ -116,6 +128,10 @@ export class SymmetryPuzzle extends PuzzleScene {
     return `${capital ? a[0].toUpperCase() + a.slice(1) : a} ${this.shape.name}`;
   }
 
+  private spinning = false;
+  /** richtig gelöst: Die Achsen bleiben stehen, bis die nächste Aufgabe kommt */
+  private solvedNow = false;
+
   private axesWord(n: number): string {
     return n === 0 ? 'keine Symmetrieachse' : n === 1 ? 'genau eine Symmetrieachse' : `${n} Symmetrieachsen`;
   }
@@ -124,10 +140,12 @@ export class SymmetryPuzzle extends PuzzleScene {
     const correct = this.shape.axes.length;
     drawAxes(this.axesLayer, this.shape, 300, 250, 150);
     const Name = this.nom(true);
+    if (n === correct) this.solvedNow = true;
     if (n === correct) this.solved(`Richtig! ${Name} hat ${this.axesWord(correct)}.`);
     else {
       this.wrong(`${Name} hat ${this.axesWord(correct)}. Schau sie dir an!`);
-      this.time.delayedCall(2200, () => this.axesLayer.clear());
+      const layer = this.axesLayer;
+      this.time.delayedCall(2200, () => !this.solvedNow && layer.active && layer.clear());
     }
   }
 
@@ -135,15 +153,17 @@ export class SymmetryPuzzle extends PuzzleScene {
     const right = new Set(this.choices.map((c, i) => (c.axes.length ? i : -1)).filter((i) => i >= 0));
     this.choices.forEach((s, i) => drawAxes(this.axesLayer, s, 170 + i * 205, 240, 90));
     const ok = right.size === this.selected.size && [...right].every((i) => this.selected.has(i));
+    if (ok) this.solvedNow = true;
     if (ok) this.solved('Genau! Die goldenen Linien sind ihre Symmetrieachsen.');
     else {
       const missed = this.choices.filter((_c, i) => right.has(i) && !this.selected.has(i)).map((c) => c.name);
       const extra = this.choices.filter((_c, i) => !right.has(i) && this.selected.has(i)).map((c) => c.name);
       const parts = [];
-      if (missed.length) parts.push(`übersehen: ${missed.join(', ')}`);
-      if (extra.length) parts.push(`ohne Achse: ${extra.join(', ')}`);
+      if (missed.length) parts.push(`übersehen: ${missed.map((m) => m.replace(/e Dreieck$/, 'es Dreieck')).join(', ')}`);
+      if (extra.length) parts.push(`ohne Achse: ${extra.map((m) => m.replace(/e Dreieck$/, 'es Dreieck')).join(', ')}`);
       this.wrong(`Fast! ${parts.join('; ')}.`);
-      this.time.delayedCall(2500, () => this.axesLayer.clear());
+      const layer = this.axesLayer;
+      this.time.delayedCall(2500, () => !this.solvedNow && layer.active && layer.clear());
     }
   }
 

@@ -119,10 +119,10 @@ export class ValleyScene extends WorldScene {
     // Fährboot hinüber zur Würfelfestung, sobald im Tal wieder jedes Maß stimmt
     const boat = this.placeObject('boat', 28.4, 13.4, 0.9);
     this.tweens.add({ targets: boat, y: boat.y + 3, duration: 1500, yoyo: true, repeat: -1, ease: 'sine.inout' });
-    this.addInteractable({ target: boat, stand: { x: 26, y: 13 }, onInteract: () => this.boat(), marker: () => (getFlag('valley_done') && !getFlag('fort_done') ? '!' : null) });
+    this.addInteractable({ target: boat, stand: { x: 25, y: 13 }, onInteract: () => this.boat(), marker: () => (getFlag('valley_done') && !getFlag('fort_done') ? '!' : null) });
 
     // Deko: kleinere Pilze
-    for (const [x, y] of [[10, 15], [20, 16], [11, 3], [20, 3], [3, 11]] as [number, number][]) {
+    for (const [x, y] of [[10, 15], [19, 16], [11, 3], [20, 3], [3, 11]] as [number, number][]) {
       this.placeObject('giant-mushroom', x + 0.5, y + 1, 0.35);
       this.block(x, y, x, y);
     }
@@ -138,6 +138,7 @@ export class ValleyScene extends WorldScene {
     // Riesin Hanna auf dem Platz, dreimal so groß wie alle anderen
     this.hanna = this.addNpc('npc-hanna', { x: 15, y: 7 }, 'south');
     this.hanna.setScale(3);
+    this.groundShadow(this.hanna.x, this.footY(this.hanna), 60, this.hanna.y - 1);
     this.hanna.setDepth(8 * TILE);
     this.block(14, 5, 16, 7);
     this.addInteractable({ target: this.hanna, giver: 'Riesin Hanna', stand: { x: 15, y: 9 }, onInteract: () => this.talkToHanna(), marker: () => (!getFlag('valley_intro') ? '!' : null) });
@@ -147,7 +148,7 @@ export class ValleyScene extends WorldScene {
 
     this.updateGoal();
     if (!getFlag('valley_intro')) this.time.delayedCall(600, () => this.talkToHanna());
-    return entry === 'fortress' ? { x: 26, y: 13 } : { x: 15, y: 17 };
+    return entry === 'fortress' ? { x: 25, y: 13 } : { x: 15, y: 17 };
   }
 
   private boat(): void {

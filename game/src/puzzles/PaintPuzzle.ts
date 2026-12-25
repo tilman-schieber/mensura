@@ -101,6 +101,8 @@ export class PaintPuzzle extends PuzzleScene {
     const ox = 470;
     const oy = 140;
     const g = this.add.graphics();
+    // zuerst die Flächen, dann die Zahlen darauf (im Container zählt die Reihenfolge)
+    this.round.add(g);
     const face = (x: number, y: number, w: number, h: number, label: string, show = true) => {
       if (!show) return;
       g.fillStyle(0xd8a86a, 1).fillRect(ox + x * s, oy + y * s, w * s, h * s);
@@ -114,8 +116,6 @@ export class PaintPuzzle extends PuzzleScene {
     face(t.c, 2 * t.b + t.c, t.a, t.c, `${t.a * t.c}`); // Rückseite
     face(0, t.b + t.c, t.c, t.b, `${t.b * t.c}`); // links
     face(t.c + t.a, t.b + t.c, t.c, t.b, `${t.b * t.c}`); // rechts
-    this.round.add(g);
-    g.setDepth(2);
   }
 
   private check(v: number): void {

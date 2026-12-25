@@ -42,6 +42,11 @@ export class MarketPuzzle extends PuzzleScene {
     super('MarketPuzzle');
   }
 
+  preload(): void {
+    // sonst lädt Eichstadt das Bild; hier nur für den direkten Einstieg
+    if (!this.textures.exists('market-stall')) this.load.image('market-stall', 'assets/objects/market-stall.png');
+  }
+
   protected buildRound(): void {
     const tier = pickByLevel(getLevel('M5G'), [0, 1, 2]);
     const pool: Mode[] = ['reicht', 'wechselgeld', 'menge', 'umrechnen'];
@@ -56,10 +61,12 @@ export class MarketPuzzle extends PuzzleScene {
     if (mode === 'reicht') {
       this.skills = ['Z11'];
       const items = goods.slice(0, randInt(3, 4)).map((n) => [n, priceCents(tier, 1, 6) / 100] as [string, number]);
-      const total = items.reduce((s, [, p]) => s + p, 0);
-      // Geld so wählen, dass der Überschlag klar entscheidet (mindestens 2 € Abstand)
-      const enough = Math.random() < 0.5;
-      const money = enough ? Math.ceil((total + 2) / 5) * 5 : Math.max(5, Math.floor((total - 2) / 5) * 5);
+      // in Cent zusammenzählen, damit 12 € nicht als „12,00 €“ oder 11,999… herauskommt
+      const total = items.reduce((s, [, p]) => s + cents(p), 0) / 100;
+      // Geld so wählen, dass der Überschlag klar entscheidet (mindestens 2 € Abstand);
+      // bei einem kleinen Korb geht das nur mit „reicht“
+      const enough = Math.random() < 0.5 || total < 7;
+      const money = enough ? Math.ceil((total + 2) / 5) * 5 : Math.floor((total - 2) / 5) * 5;
       const ok = money >= total;
       r.add(text(this, GAME_WIDTH / 2 + 80, 90, `Ida hat ${money} € dabei. Reicht das für ihren Korb?`, 22, COLORS.text));
       items.forEach(([n, p], i) => r.add(text(this, 560, 150 + i * 36, `${n}: ${euro(p)}`, 21, COLORS.text)));
@@ -77,13 +84,13 @@ export class MarketPuzzle extends PuzzleScene {
       const note = [5, 10, 20].find((x) => x > cost + 0.5) ?? 20;
       const change = (cents(note) - cents(cost)) / 100;
       r.add(text(this, GAME_WIDTH / 2 + 80, 90, `${n} für ${euro(cost)}. Tom bezahlt mit ${note} €.`, 22, COLORS.text));
-      r.add(text(this, 560, 150, 'Wie viel Wechselgeld bekommt er?', 19, COLORS.muted));
-      const pad = createNumpad(this, 560, 360, (v) => {
+      r.add(text(this, 560, 144, 'Wie viel Wechselgeld bekommt er?', 19, COLORS.muted));
+      const pad = createNumpad(this, 560, 294, (v) => {
         pad.clear();
         if (cents(v) === cents(change)) this.solved(`Richtig: ${euro(change)} zurück. Probe: ${euro(cost)} + ${euro(change)} = ${note} €.`);
         else this.wrong(`Probe: ${euro(cost)} + ${euro(v)} = ${euro((cents(cost) + cents(v)) / 100)}, nicht ${note} €.`);
       }, 5, { decimal: true, unit: '€' });
-      pad.container.setScale(0.85);
+      pad.container.setScale(0.8);
       r.add(pad.container);
       this.hints = ['Ergänze vom Preis bis zum Schein: Wie viel fehlt bis dahin?', 'Erst bis zum nächsten vollen Euro ergänzen, dann bis zum Schein.'];
       return;
@@ -97,13 +104,13 @@ export class MarketPuzzle extends PuzzleScene {
       const k = randInt(2, tier === 0 ? 3 : 4);
       const total = (cents(p) * k) / 100;
       r.add(text(this, GAME_WIDTH / 2 + 80, 90, `Mira verkauft ${n}. Ein Stück kostet ${euro(p)}.`, 22, COLORS.text));
-      r.add(text(this, 560, 150, `Was kosten ${k} Stück?`, 19, COLORS.muted));
-      const pad = createNumpad(this, 560, 360, (v) => {
+      r.add(text(this, 560, 144, `Was kosten ${k} Stück?`, 19, COLORS.muted));
+      const pad = createNumpad(this, 560, 294, (v) => {
         pad.clear();
         if (cents(v) === cents(total)) this.solved(`${k} · ${euro(p)} = ${euro(total)}.`);
         else this.wrong(`Überschlag: ${k} · etwa ${Math.round(p)} € ≈ ${k * Math.round(p)} €. Passt dein Ergebnis dazu?`);
       }, 5, { decimal: true, unit: '€' });
-      pad.container.setScale(0.85);
+      pad.container.setScale(0.8);
       r.add(pad.container);
       this.hints = ['Mal nehmen: Anzahl · Preis.', `Rechne in Cent, das ist leichter: ${k} · ${cents(p)} ct.`];
       return;
@@ -116,13 +123,13 @@ export class MarketPuzzle extends PuzzleScene {
     const c = randInt(1, 19) * 100 + (tier === 0 ? [50, 20, 80][randInt(0, 2)] : tier === 1 ? randInt(1, 9) * 10 : [5, 5, 15, 35, 95][randInt(0, 4)]);
     const e = c / 100;
     r.add(text(this, GAME_WIDTH / 2 + 80, 90, toEuro ? `Wie viel Euro sind ${c} Cent?` : `Wie viel Cent sind ${euro(e)}?`, 22, COLORS.text));
-    const pad = createNumpad(this, 560, 330, (v) => {
+    const pad = createNumpad(this, 560, 294, (v) => {
       pad.clear();
       const right = toEuro ? cents(v) === c : v === c;
       if (right) this.solved(`${c} ct = ${euro(e)}. 100 Cent sind 1 Euro.`);
       else this.wrong('100 Cent sind 1 Euro. Die letzten zwei Ziffern der Cent stehen hinter dem Komma.');
     }, 5, { decimal: toEuro, unit: toEuro ? '€' : 'ct' });
-    pad.container.setScale(0.85);
+    pad.container.setScale(0.8);
     r.add(pad.container);
     this.hints = ['1 € = 100 ct.', toEuro ? `${c} ct: die Hunderter sind Euro, der Rest Cent.` : 'Euro mal 100, dann die Cent dazu.'];
   }

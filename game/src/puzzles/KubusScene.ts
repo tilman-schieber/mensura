@@ -77,7 +77,8 @@ export class KubusScene extends BossScene {
     this.prompt.setText('Er klappt sich auf! Seine Schwachstelle liegt gegenüber vom Stern. Triff sie!');
     this.hint = 'Gegenüberliegende Flächen berühren sich im Netz nie.';
     // Netze sind höchstens 5 Kästchen hoch: 5 · 36 px passen unter den Text
-    const size = 36;
+    const rows = Math.max(...net.map((c) => c[1])) + 1;
+    const size = rows > 4 ? 28 : 36;
     const w = Math.max(...net.map((c) => c[0])) + 1;
     const ox = 480 - (w * size) / 2;
     const oy = 352;

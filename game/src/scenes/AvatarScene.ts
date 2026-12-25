@@ -34,6 +34,9 @@ export class AvatarScene extends Phaser.Scene {
 
   create(): void {
     this.look = { ...DEFAULT_LOOK, ...(loadSave().avatar ?? {}) };
+    // unbekannte Werte aus einer eingelesenen Datei: auf die Vorgabe zurückfallen
+    if (!HAIR_TYPES.some((h) => h.id === this.look.hairType)) this.look.hairType = DEFAULT_LOOK.hairType;
+    if (!CLOTH_TYPES.some((c) => c.id === this.look.clothType)) this.look.clothType = DEFAULT_LOOK.clothType;
     this.swatchRings = { hair: [], cloth: [] };
     this.cameras.main.setBackgroundColor(COLORS.night);
 
@@ -74,6 +77,9 @@ export class AvatarScene extends Phaser.Scene {
       borderRadius: '8px',
       outline: 'none',
     });
+    // Die Welt fängt Pfeiltasten und Leertaste für das ganze Fenster ab; im Namensfeld braucht man sie
+    this.input.keyboard?.disableGlobalCapture();
+    this.events.once('shutdown', () => this.input.keyboard?.enableGlobalCapture());
     this.nameInput = dom.node as HTMLInputElement;
     this.nameInput.maxLength = 14;
     this.nameInput.placeholder = 'Name eingeben';

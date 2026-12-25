@@ -17,7 +17,11 @@ export function enterGame(scene: Phaser.Scene): void {
   stopOthers(scene);
   const save = loadSave();
   if (!save.avatar) scene.scene.start('Prologue');
-  else scene.scene.start(save.place?.scene ?? 'Village');
+  else {
+    // unbekannter Ort im Spielstand: lieber Eichstadt als ein schwarzer Bildschirm
+    const key = save.place?.scene;
+    scene.scene.start(key && scene.scene.manager.keys[key] ? key : 'Village');
+  }
 }
 
 export function goToTitle(scene: Phaser.Scene): void {

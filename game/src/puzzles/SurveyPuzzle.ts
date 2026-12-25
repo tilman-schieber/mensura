@@ -48,7 +48,8 @@ export class SurveyPuzzle extends PuzzleScene {
   }
 
   protected buildRound(): void {
-    const level = Math.min(getLevel('D1'), getLevel('D3'), getLevel('D5'));
+    // D3 (zeichnen) wird nur hier geübt und darf sich deshalb nicht selbst aussperren
+    const level = Math.min(getLevel('D1'), getLevel('D5'));
     const pool: Mode[] = level < 0.2 ? ['zaehlen', 'lesen'] : ['zaehlen', 'zeichnen', 'lesen'];
     let mode = pool[randInt(0, pool.length - 1)];
     if (mode === this.lastMode) mode = pool[(pool.indexOf(mode) + 1) % pool.length];
@@ -131,7 +132,8 @@ export class SurveyPuzzle extends PuzzleScene {
         tallies[i] += 1;
         k += 1;
         drawTally();
-        this.time.delayedCall(420, step);
+        // viele Stimmen laufen schneller durch, damit niemand 20 Sekunden zuschaut
+        this.time.delayedCall(Math.min(420, 7000 / answers.length), step);
       };
       this.time.delayedCall(500, step);
     }
@@ -155,7 +157,7 @@ export class SurveyPuzzle extends PuzzleScene {
     });
     if (manual) show();
     this.hints = [
-      'Tipp für jede Antwort auf die passende Zeile. Jeder Strich ist eine Stimme.',
+      manual ? 'Tipp für jede Antwort auf die passende Zeile. Jeder Strich ist eine Stimme.' : 'Jeder Strich ist eine Stimme. Schau zu, wie sich die Liste füllt.',
       'Der fünfte Strich geht quer über die vier davor. So zählt man später in Fünferbündeln.',
     ];
   }
@@ -281,6 +283,8 @@ export class SurveyPuzzle extends PuzzleScene {
     const a = randInt(0, 3);
     let b = randInt(0, 3);
     if (b === a) b = (a + 1) % 4;
+    // „Wie viele mehr?“ soll nicht 0 ergeben
+    for (let i = 0; i < 4 && c[b] === c[a]; i++) b = (b + 1) % 4 === a ? (b + 2) % 4 : (b + 1) % 4;
     const [hi, lo] = c[a] >= c[b] ? [a, b] : [b, a];
     const sum = c.reduce((s, v) => s + v, 0);
     const kinds: { q: string; answer: number | string; skill: SkillId; tip: string }[] = [
@@ -294,7 +298,7 @@ export class SurveyPuzzle extends PuzzleScene {
     if (sum % 4 === 0) kinds.push({ q: 'Wie viele Stimmen hat eine Antwort im Mittel?', answer: sum / 4, skill: 'D4', tip: 'Mittelwert: alle Werte zusammenzählen und durch 4 teilen.' });
     const k = kinds[randInt(0, kinds.length - 1)];
     this.skills = [k.skill];
-    r.add(text(this, 790, 130, k.q, 18, COLORS.goldText).setWordWrapWidth(300).setAlign('center'));
+    r.add(text(this, 790, 130, k.q, 18, COLORS.goldText).setWordWrapWidth(270).setAlign('center'));
     if (typeof k.answer === 'string') {
       cats.forEach((cat, i) => {
         r.add(button(this, 790, 200 + i * 60, cat, () => (cat === k.answer ? this.solved(`Genau: „${cat}“ mit ${max} Stimmen.`) : this.wrong(`„${cat}“ hat ${c[i]} Stimmen. Gibt es eine höhere Säule?`)), { width: 200, height: 50, size: 19 }));

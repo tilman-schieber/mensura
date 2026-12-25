@@ -49,7 +49,7 @@ export class VolumePuzzle extends PuzzleScene {
       : t.grid
         ? `Aus wie vielen ${t.unit === 'Würfel' ? 'Würfeln' : 'Zentimeterwürfeln'} besteht der Stapel?`
         : `Die Kiste ist ${t.a} cm lang, ${t.b} cm breit und ${t.c} cm hoch. Wie groß ist ihr Volumen?`;
-    r.add(text(this, GAME_WIDTH / 2, 88, prompt, 20, COLORS.text).setWordWrapWidth(860).setAlign('center'));
+    r.add(text(this, GAME_WIDTH / 2, 98, prompt, 20, COLORS.text).setWordWrapWidth(860).setAlign('center'));
 
     const g = this.add.graphics();
     const unit = Math.min(44, 300 / (t.a + t.b * 0.5), 240 / (t.c + t.b * 0.5));
@@ -63,7 +63,7 @@ export class VolumePuzzle extends PuzzleScene {
       r.add(text(this, 90 + t.a * unit + (t.b * unit * 0.5) / 2 + 36, 420 - (t.b * unit * 0.5) / 2, `${t.b * f} ${u}`, 16, COLORS.goldText));
     }
 
-    const pad = createNumpad(this, 770, 310, (v) => this.check(v), 5, { unit: t.unit });
+    const pad = createNumpad(this, 770, 310, (v) => this.check(v), 6, { unit: t.unit });
     pad.container.setScale(0.78);
     r.add(pad.container);
 

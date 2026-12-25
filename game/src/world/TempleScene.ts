@@ -106,7 +106,9 @@ export class TempleScene extends WorldScene {
 
     // Heiligtum oben
     const gate = this.placeObject('temple-gate', 13, 4.6, 0.8);
-    this.addInteractable({ target: gate, stand: { x: 12, y: 5 }, onInteract: () => this.sanctum(), marker: () => (getFlag('temple_boss') && !getFlag('temple_done') ? '!' : null) });
+    // die Nische hinter dem Tor ist nicht begehbar (sonst verschwindet man hinter dem Torbild)
+    this.block(11, 2, 13, 4);
+    this.addInteractable({ target: gate, stand: { x: 12, y: 6 }, onInteract: () => this.sanctum(), marker: () => (getFlag('temple_boss') && !getFlag('temple_done') ? '!' : null) });
     if (this.mirrorsDone() === TOTAL && !getFlag('temple_boss')) this.spawnShadow(false);
 
     this.addGoblin(GOBLIN, { x: 21, y: 14 }, 'west');

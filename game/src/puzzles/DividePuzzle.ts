@@ -48,11 +48,11 @@ export class DividePuzzle extends PuzzleScene {
     const r = this.round;
     r.add(this.add.image(120, 250, 'treasure').setScale(1.6));
     r.add(text(this, GAME_WIDTH / 2, 88, `${formatNumber(t.dividend)} Goldstücke für ${t.divisor} Zwerge, alle bekommen gleich viel. Teile schriftlich.`, 20, COLORS.text));
-    this.prompt = text(this, GAME_WIDTH / 2, 372, '', 18, COLORS.muted);
+    this.prompt = text(this, GAME_WIDTH / 2, 364, '', 18, COLORS.muted);
     r.add(this.prompt);
     this.layer = this.add.container(0, 0);
     r.add(this.layer);
-    for (let d = 0; d <= 9; d++) r.add(button(this, 219 + d * 58, 420, String(d), () => this.calc.digit(d), { width: 52, height: 52, size: 26 }));
+    for (let d = 0; d <= 9; d++) r.add(button(this, 219 + d * 58, 408, String(d), () => this.calc.digit(d), { width: 52, height: 52, size: 26 }));
 
     const q = t.dividend / t.divisor;
     this.calc = new WrittenDivide(this, this.layer, t.dividend, t.divisor, {
@@ -62,6 +62,7 @@ export class DividePuzzle extends PuzzleScene {
         // Die Teilung zählt für Z12, danach die Probe als schriftliche Multiplikation (Z21)
         recordAttempt(['Z12'], true, this.hintsUsed);
         this.skills = ['Z21'];
+        this.hintsUsed = 0;
         this.showOwl(`Jeder bekommt ${formatNumber(q)}. Jetzt die Probe: ${formatNumber(q)} · ${t.divisor} muss wieder ${formatNumber(t.dividend)} ergeben.`);
         this.hints = [
           'Bei der Probe rechnest du rückwärts: Ergebnis mal Anzahl der Zwerge.',

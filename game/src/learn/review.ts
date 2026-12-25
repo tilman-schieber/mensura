@@ -285,7 +285,10 @@ function plan(): string[] {
 }
 
 function yesterday(): string {
-  return today(now() - 86_400_000);
+  // nach dem Kalender, nicht minus 24 Stunden (am Tag nach der Zeitumstellung fehlte sonst eine Stunde)
+  const d = new Date(now());
+  d.setDate(d.getDate() - 1);
+  return today(d.getTime());
 }
 
 /** Plan für heute (wird beim ersten Aufruf des Tages angelegt). */

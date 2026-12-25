@@ -20,11 +20,11 @@ export const SHAPES: ShapeDef[] = [
   { name: 'Rechteck', article: 'das', points: [[-1.3, -0.75], [1.3, -0.75], [1.3, 0.75], [-1.3, 0.75]], axes: [0, 90], pointSymmetric: true },
   { name: 'Raute', article: 'die', points: [[0, -1.2], [0.8, 0], [0, 1.2], [-0.8, 0]], axes: [0, 90], pointSymmetric: true },
   { name: 'Drachenviereck', article: 'das', points: [[0, -1], [0.8, -0.35], [0, 1.3], [-0.8, -0.35]], axes: [90], pointSymmetric: false },
-  { name: 'Parallelogramm', article: 'das', points: [[-1.3, 0.7], [0.4, 0.7], [1.3, -0.7], [-0.4, -0.7]], axes: [], pointSymmetric: true },
+  { name: 'Parallelogramm', article: 'das', points: [[-1.4, 0.6], [0.6, 0.6], [1.4, -0.6], [-0.6, -0.6]], axes: [], pointSymmetric: true },
   { name: 'Trapez', article: 'das', points: [[-1.3, 0.7], [1.3, 0.7], [0.6, -0.7], [-0.6, -0.7]], axes: [90], pointSymmetric: false },
   { name: 'gleichschenklige Dreieck', article: 'das', points: [[0, -1.2], [0.8, 0.8], [-0.8, 0.8]], axes: [90], pointSymmetric: false },
   { name: 'gleichseitige Dreieck', article: 'das', points: [[0, -1], [0.866, 0.5], [-0.866, 0.5]], axes: [90, 30, 150], pointSymmetric: false },
-  { name: 'unregelmäßige Dreieck', article: 'das', points: [[-1.1, 0.8], [1.2, 0.8], [-0.3, -1]], axes: [], pointSymmetric: false },
+  { name: 'unregelmäßige Dreieck', article: 'das', points: [[-1.2, 0.8], [1.2, 0.8], [-0.6, -0.9]], axes: [], pointSymmetric: false },
   { name: 'Sechseck', article: 'das', points: hexagon, axes: [0, 30, 60, 90, 120, 150], pointSymmetric: true },
   { name: 'Pfeil', article: 'der', points: [[0, -1.2], [0.9, -0.1], [0.35, -0.1], [0.35, 1.1], [-0.35, 1.1], [-0.35, -0.1], [-0.9, -0.1]], axes: [90], pointSymmetric: false },
 ];

@@ -25,6 +25,8 @@ export abstract class PuzzleScene extends Phaser.Scene {
   protected round!: Phaser.GameObjects.Container;
   protected hints: string[] = [];
   protected hintsUsed = 0;
+  /** Breite der Hinweis-Sprechblase; schmaler, wenn unten rechts etwas steht */
+  protected hintWidth = 520;
 
   private data_: PuzzleData = {};
   private roundIndex = 0;
@@ -55,14 +57,14 @@ export abstract class PuzzleScene extends Phaser.Scene {
 
     text(this, GAME_WIDTH / 2, 44, this.title, 26, COLORS.goldText);
     this.roundLabel = text(this, GAME_WIDTH - 110, 44, '', 18, COLORS.muted);
-    button(this, 70, 44, 'X', () => this.close(false), { width: 48, height: 44, size: 22 });
-    this.input.keyboard?.on('keydown-ESC', () => {
-      if (!this.busy) this.close(false);
-    });
+    // Schließt man während des Jubels nach der letzten Aufgabe, gilt die Station als gelöst
+    const leave = () => this.close(this.busy && this.roundIndex + 1 >= this.rounds);
+    button(this, 70, 44, 'X', leave, { width: 48, height: 44, size: 22 });
+    this.input.keyboard?.on('keydown-ESC', leave);
 
     // Hinweis-Eule unten links
     button(this, 104, GAME_HEIGHT - 56, 'Hinweis', () => this.nextHint(), { width: 140, height: 48, size: 20 });
-    this.owlBubble = this.add.graphics();
+    this.owlBubble = this.add.graphics().setDepth(4);
     // Eule Pünktchen bringt die Hinweise
     this.owl = this.add.image(214, GAME_HEIGHT - 60, 'owl').setScale(0.9).setDepth(6).setVisible(false);
     this.owlText = smooth(this.add
@@ -70,7 +72,7 @@ export abstract class PuzzleScene extends Phaser.Scene {
         fontFamily: FONT,
         fontSize: '19px',
         color: COLORS.text,
-        wordWrap: { width: 520 },
+        wordWrap: { width: this.hintWidth },
         resolution: 2,
       })
       .setDepth(5));
@@ -103,7 +105,10 @@ export abstract class PuzzleScene extends Phaser.Scene {
   protected onHint(_level: number): void {}
 
   protected showOwl(message: string): void {
-    this.owlText.setText(message);
+    // Lange Hinweise: erst kleinere Schrift, dann wächst die Sprechblase nach oben statt aus dem Rahmen
+    this.owlText.setFontSize(19).setText(message);
+    if (this.owlText.height > 60) this.owlText.setFontSize(17);
+    this.owlText.setY(Math.min(GAME_HEIGHT - 72, GAME_HEIGHT - 28 - this.owlText.height));
     this.owlBubble.clear();
     this.owl.setVisible(!!message);
     if (!message) return;
@@ -132,6 +137,8 @@ export abstract class PuzzleScene extends Phaser.Scene {
 
   /** Falsche Lösung: eintragen, erklären, weiterprobieren lassen. */
   protected wrong(message: string): void {
+    // nach der richtigen Lösung zählt bis zur nächsten Aufgabe nichts mehr
+    if (this.busy) return;
     recordAttempt(this.skills, false, this.hintsUsed);
     this.showOwl(message);
     this.cameras.main.shake(180, 0.004);

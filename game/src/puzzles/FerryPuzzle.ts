@@ -84,7 +84,7 @@ export class FerryPuzzle extends PuzzleScene {
     }
 
     // Zwei Eingabefelder: Stunden und Minuten (bzw. Uhrzeit Stunde : Minute)
-    const labels = t.mode === 'warten' ? ['h', 'min'] : ['Uhr', ''];
+    const labels = t.mode === 'warten' ? ['h', 'min'] : ['', 'Uhr'];
     [0, 1].forEach((i) => {
       const x = 430 + i * 150;
       const box = this.add.graphics();
@@ -107,12 +107,17 @@ export class FerryPuzzle extends PuzzleScene {
     r.add(button(this, 430, 410, '<', () => this.press('<'), { width: 56, height: 50, size: 24 }));
     r.add(button(this, 620, 410, 'Einsteigen!', () => this.check(), { width: 200, height: 50, size: 20 }));
 
+    const end = t.start + t.length;
     this.hints = [
       'Rechne in Schritten: erst bis zur nächsten vollen Stunde, dann die ganzen Stunden, dann die restlichen Minuten.',
       '1 Stunde hat 60 Minuten. Mehr als 59 Minuten gibt es in der Minuten-Spalte nicht.',
-      t.mode === 'warten'
-        ? `Von ${hm(t.start)} bis ${hm(Math.ceil(t.start / 60) * 60)} sind es ${(60 - (t.start % 60)) % 60} Minuten.`
-        : `${hm(t.start)} plus ${dur(t.length)}: Zähle erst die Stunden dazu, dann die Minuten.`,
+      t.mode !== 'warten'
+        ? `${hm(t.start)} plus ${dur(t.length)}: Zähle erst die Stunden dazu, dann die Minuten.`
+        : Math.floor(t.start / 60) === Math.floor(end / 60)
+        ? `Beide Zeiten liegen in derselben Stunde: ${end % 60} − ${t.start % 60} Minuten.`
+        : t.start % 60 === 0
+        ? `Von ${hm(t.start)} bis ${hm(Math.floor(end / 60) * 60)} sind es volle Stunden, dann noch ${end % 60} Minuten.`
+        : `Von ${hm(t.start)} bis ${hm(Math.ceil(t.start / 60) * 60)} sind es ${60 - (t.start % 60)} Minuten.`,
     ];
     this.refresh();
   }
@@ -156,6 +161,7 @@ export class FerryPuzzle extends PuzzleScene {
   }
 
   private check(): void {
+    if (!this.fields[0] && !this.fields[1]) return;
     const h = Number(this.fields[0] || '0');
     const m = Number(this.fields[1] || '0');
     const t = this.task;

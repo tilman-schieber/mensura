@@ -108,7 +108,9 @@ function envelope(g: GainNode, t: number, dur: number, peak: number, a: number, 
   g.gain.linearRampToValueAtTime(peak, t + a);
   g.gain.setTargetAtTime(peak * s, t + a, d);
   const end = t + Math.max(dur, a + 0.01);
-  g.gain.setValueAtTime(peak * s, end);
+  // ab dem Wert ausklingen, den das Abklingen bis dahin erreicht hat (sonst reißen Zupfen und Glocke ab)
+  const held = peak * (s + (1 - s) * Math.exp(-Math.max(0, end - t - a) / d));
+  g.gain.setValueAtTime(held, end);
   g.gain.setTargetAtTime(0, end, r / 3);
   return end + r;
 }
@@ -398,7 +400,7 @@ class MusicPlayer {
   }
 
   get playing(): string | null {
-    return this.current?.id ?? this.wanted;
+    return this.wanted ?? this.current?.id ?? null;
   }
 
   setVolume(v: number): void {
@@ -408,7 +410,14 @@ class MusicPlayer {
 
   /** Lied wechseln (mit Überblendung). Ein laufendes Lied mit gleicher id läuft einfach weiter. */
   async play(id: string): Promise<void> {
-    if (this.current?.id === id || this.wanted === id) return;
+    if (this.wanted === id) return;
+    if (this.current?.id === id) {
+      // ein anderes Lied war noch am Laden: das wird nicht mehr gebraucht
+      if (!this.current.done) {
+        this.wanted = null;
+        return;
+      }
+    }
     this.wanted = id;
     const song = await this.load(id);
     if (this.wanted !== id || !song) return;

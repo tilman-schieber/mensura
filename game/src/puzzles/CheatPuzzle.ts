@@ -43,7 +43,9 @@ function zahl(): Claim {
       truth: `Überschlag: ${Math.round(a / 100) * 100} + ${Math.round(b / 100) * 100} = ${formatNumber(est)}.`,
     };
   }
-  const digits = [randInt(1, 9), randInt(1, 9), randInt(1, 9), randInt(1, 9)];
+  // vier verschiedene Ziffern, damit „die Ziffer 3“ eindeutig ist
+  const pool = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const digits = Array.from({ length: 4 }, () => pool.splice(randInt(0, pool.length - 1), 1)[0]);
   const n = Number(digits.join(''));
   const pos = randInt(0, 2);
   const d = digits[pos];
@@ -51,9 +53,9 @@ function zahl(): Claim {
   const cheat = Math.random() < 0.5;
   const shown = cheat ? (pos === 2 ? value * 10 : value / 10) : value;
   return {
-    text: `In ${formatNumber(n)} ist die Ziffer ${d} an der ${pos + 1}. Stelle ${formatNumber(shown)} wert.`,
+    text: `In ${formatNumber(n)} hat die Ziffer ${d} den Wert ${formatNumber(shown)}.`,
     cheat,
-    truth: `Die ${d} an der ${pos + 1}. Stelle von ${formatNumber(n)} ist ${formatNumber(value)} wert.`,
+    truth: `Die ${d} in ${formatNumber(n)} hat den Wert ${formatNumber(value)}.`,
   };
 }
 
@@ -111,7 +113,7 @@ function raum(): Claim {
   return pick([
     { text: 'Ein Würfel hat 8 Flächen.', cheat: true, truth: 'Ein Würfel hat 6 Flächen, 8 Ecken und 12 Kanten.' },
     { text: 'Ein Würfel hat 12 Kanten.', cheat: false, truth: '12 Kanten, 8 Ecken, 6 Flächen.' },
-    { text: 'Jedes Kreuz aus sechs Quadraten lässt sich zu einem Würfel falten.', cheat: true, truth: 'Nur 11 Netze aus sechs Quadraten ergeben einen Würfel.' },
+    { text: 'Jede Figur aus sechs zusammenhängenden Quadraten lässt sich zu einem Würfel falten.', cheat: true, truth: 'Nur 11 solche Figuren sind Würfelnetze. Sechs Quadrate in einer Reihe zum Beispiel nicht.' },
   ]);
 }
 

@@ -292,9 +292,14 @@ export class VillageScene extends WorldScene {
     this.tweens.add({ targets: owl, angle: { from: -4, to: 4 }, duration: 1600, yoyo: true, repeat: -1, ease: 'sine.inout' });
     this.addInteractable({
       target: owl,
-      stand: { x: 6, y: 7 },
+      stand: { x: 7, y: 7 },
       onInteract: () => this.talkToOwl(),
-      marker: () => (!getFlag('met_owl') ? '!' : todaysReview().spots.length && !todaysReview().told ? 'daily' : this.giverMarker('Eule Pünktchen')),
+      marker: () => {
+        if (!getFlag('met_owl')) return '!';
+        const r = todaysReview();
+        // nur solange es noch etwas zu erzählen gibt
+        return r.spots.some((id) => !(r.turnedIn ?? []).includes(id)) && !r.told ? 'daily' : this.giverMarker('Eule Pünktchen');
+      },
     });
     this.buildTempleWay();
     this.buildValleyWay();
@@ -304,7 +309,11 @@ export class VillageScene extends WorldScene {
     this.addInteractable({ target: elle, giver: 'Meisterin Elle', stand: { x: 9, y: 9 }, onInteract: () => { this.faceToPlayer(elle); this.talkToElle(); }, marker: () => this.elleMarker() });
 
     this.updateGoal();
-    if (!getFlag('elle_intro')) this.time.delayedCall(700, () => this.talkToElle());
+    if (!getFlag('elle_intro')) {
+      // bis Elle spricht, stillhalten (sonst öffnet ein schneller Tastendruck das Gespräch doppelt)
+      this.setFrozen(true);
+      this.time.delayedCall(700, () => this.talkToElle());
+    }
 
     if (entry === 'mine') return { x: 26, y: 5 };
     if (entry === 'temple') return { x: 16, y: 16 };
@@ -333,7 +342,7 @@ export class VillageScene extends WorldScene {
     this.flowersAdded = true;
     const data = this.cache.json.get('tiles-village-flowers-data') as TilesetData;
     const patches: [number, number, number, number, number][] = [
-      [14, 9, 17, 11, 1], [22, 14, 25, 16, 1], [4, 0, 7, 2, 1], [9, 0, 11, 3, 1], [22, 17, 25, 20, 1], [30, 14, 34, 17, 1],
+      [14, 9, 17, 11, 1], [22, 14, 25, 16, 1], [4, 0, 7, 2, 1], [8, 0, 9, 3, 1], [22, 17, 25, 20, 1], [30, 14, 34, 17, 1],
     ];
     new Terrain(this, 'tiles-village-flowers', data, vertexGrid(COLS, ROWS, 0, patches), { depth: -997, skip: 0 });
   }
@@ -345,7 +354,7 @@ export class VillageScene extends WorldScene {
     this.block(21, 1, 21, 1);
     if (getFlag('temple_done')) {
       this.addExit(18, 0, 19, 0, () => this.goTo('Valley', 'village'));
-      this.addInteractable({ target: marker, stand: { x: 20, y: 1 }, onInteract: () => this.goTo('Valley', 'village'), marker: () => (!getFlag('valley_done') ? '!' : null) });
+      this.addInteractable({ target: marker, stand: { x: 20, y: 1 }, onInteract: () => this.goTo('Valley', 'village'), marker: () => (!getFlag('valley_done') || !getFlag('fort_done') ? '!' : null) });
       return;
     }
     this.block(18, 0, 19, 1);
@@ -424,8 +433,9 @@ export class VillageScene extends WorldScene {
     // kein Hindernis: Tiere und Laterne stehen am Wegrand, man geht an ihnen vorbei
     const img = this.placeObject(w.becomes, w.cell.x + 0.5, w.cell.y + 1, w.becomes === 'lantern' ? 0.75 : 0.7);
     if (appear) {
+      const full = img.scaleX;
       img.setAlpha(0).setScale(0.2);
-      this.tweens.add({ targets: img, alpha: 1, scale: 0.7, duration: 900, ease: 'back.out' });
+      this.tweens.add({ targets: img, alpha: 1, scale: full, duration: 900, ease: 'back.out' });
     }
     this.addInteractable({
       target: img,
@@ -453,13 +463,21 @@ export class VillageScene extends WorldScene {
         this.wisps = this.wisps.filter((it) => it !== w);
         this.cameras.main.flash(400, 240, 240, 220);
         this.tweens.add({ targets: w.sprite, alpha: 0, scale: 1.8, duration: 700, onComplete: () => w.sprite.destroy() });
+        // Hat dieser Sieg schon die Tagesaufgabe erledigt, löst sich auch der zurückgekrochene Nebelfetzen auf
+        const back = this.wisps.find((it) => it.index < 0);
+        if (back && !isPending('Village:FogBattleScene')) {
+          this.tweens.killTweensOf(back.sprite);
+          this.removeInteractable(back.sprite);
+          this.wisps = this.wisps.filter((it) => it !== back);
+          this.tweens.add({ targets: back.sprite, alpha: 0, duration: 700, onComplete: () => back.sprite.destroy() });
+        }
         if (w.index < 0) {
-          this.time.delayedCall(900, () => this.say([{ speaker: 'Eule Pünktchen', text: 'Weg ist er! Es war nur ein Nebelfetzen, der zurückgekrochen war. Sein Licht ist jetzt bei dir.' }]));
+          this.whenFree(900, () => this.say([{ speaker: 'Eule Pünktchen', text: 'Weg ist er! Es war nur ein Nebelfetzen, der zurückgekrochen war. Sein Licht ist jetzt bei dir.' }]));
           return;
         }
         setFlag(`wisp_freed_${w.index}`);
         this.placeFreed(w.index, true);
-        this.time.delayedCall(900, () => this.say(WISPS[w.index].freed));
+        this.whenFree(900, () => this.say(WISPS[w.index].freed));
       } else {
         w.calmUntil = this.time.now + 4000;
       }
@@ -559,7 +577,7 @@ export class VillageScene extends WorldScene {
     const b = this.board;
     if (!b) return;
     const g = this.add.graphics().setDepth(b.depth + 2);
-    const x = b.x + 22;
+    const x = b.x + 12;
     const y = b.y - 30;
     g.fillStyle(0xf4f0e0, 1).fillRect(x - 8, y - 14, 17, 18);
     [5, 9, 3, 7].forEach((h, i) => g.fillStyle(0x3a7ab0, 1).fillRect(x - 6 + i * 4, y + 2 - h, 3, h));
@@ -575,7 +593,7 @@ export class VillageScene extends WorldScene {
     c.add(g);
     SIGNPOST.forEach((s, i) => {
       const y = -52 + i * 12;
-      const dir = s.dx || (s.dy < 0 ? 1 : -1);
+      const dir = s.dx || 1;
       const t = smooth(this.add.text(0, y, s.label, { fontFamily: FONT, fontSize: '8px', color: '#2a1a0c', resolution: 4 }).setOrigin(0.5));
       // Pfeil so lang wie der Name, nicht länger
       const w = Math.ceil(t.width) + 8;
@@ -678,6 +696,12 @@ export class VillageScene extends WorldScene {
   private plotOf(id: string): { area: [number, number, number, number]; stand: Cell; build: (appear: boolean) => void } {
     const pop = (img: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics, appear: boolean, delay = 0) => {
       if (!appear) return;
+      // gezeichnete Flächen liegen bei (0|0) mit festen Koordinaten: nur einblenden, nicht skalieren
+      if (img instanceof Phaser.GameObjects.Graphics) {
+        img.setAlpha(0);
+        this.tweens.add({ targets: img, alpha: 1, duration: 700, delay });
+        return;
+      }
       const sx = img.scaleX;
       img.setAlpha(0).setScale(sx * 0.2);
       this.tweens.add({ targets: img, alpha: 1, scale: sx, duration: 700, delay, ease: 'back.out' });
@@ -731,7 +755,7 @@ export class VillageScene extends WorldScene {
           stand: { x: 2, y: 4 },
           build: (appear) => {
             const g = this.add.graphics().setDepth(1 * TILE);
-            g.fillStyle(0x8a6a3a, 0.5).fillRect(1 * TILE + 2, 1 * TILE + 8, 3 * TILE - 4, 3 * TILE - 10);
+            g.fillStyle(0x8a6a3a, 0.85).fillRoundedRect(1 * TILE + 2, 1 * TILE + 8, 3 * TILE - 4, 3 * TILE - 10, 8);
             pop(g, appear);
             const items: [string, number, number, number][] = [
               ['deco-hay-bale', 1.5, 2, 0.9],
@@ -807,7 +831,7 @@ export class VillageScene extends WorldScene {
           if (p.id !== 'laternen' && p.id !== 'obstwiese') this.block(x0, y0, x1, y1);
           this.hud().setFunken(funken());
           this.cameras.main.flash(400, 255, 240, 200);
-          this.time.delayedCall(1200, () =>
+          this.whenFree(1200, () =>
             this.say([{ speaker: 'Bürgermeister Rudolf', text: `${p.name} ist fertig! Eichstadt wird jeden Tag ein bisschen schöner.` }]),
           );
         },
@@ -823,7 +847,8 @@ export class VillageScene extends WorldScene {
     // Das Tor der Alten südlich am Ende des Westwegs
     const ruin = this.placeObject('ruin', 3.5, 19.4);
     this.block(1, 16, 5, 18);
-    this.addInteractable({ target: ruin, stand: { x: 3, y: 15 }, onInteract: () => this.ruinGate(), marker: () => (getFlag('ruin_roman') && getFlag('ruin_binary') && !getFlag('ruin_open') ? '!' : null) });
+    // vor dem Tor stehen (von Süden), nicht dahinter
+    this.addInteractable({ target: ruin, stand: { x: 3, y: 19 }, onInteract: () => this.ruinGate(), marker: () => (getFlag('ruin_roman') && getFlag('ruin_binary') && !getFlag('ruin_open') ? '!' : null) });
 
     // Steintafel und Runensteine nördlich am Weg davor
     const stele = this.placeObject('stele', 1.5, 12, 0.9);
@@ -854,6 +879,11 @@ export class VillageScene extends WorldScene {
       return;
     }
     if (getFlag('ruin_open')) {
+      // Seite beim ersten Mal verpasst (Spiel direkt danach verlassen): jetzt nachholen
+      if (!getFlag('page_ruin')) {
+        this.findPage('page_ruin');
+        return;
+      }
       this.say([{ speaker: 'Stimme der Alten', text: 'Hüte, was du gelernt hast, Wanderer.' }]);
       return;
     }
@@ -871,7 +901,7 @@ export class VillageScene extends WorldScene {
         setFlag('ruin_open');
         addFunken(RUIN_REWARD);
         this.hud().gainFunken(RUIN_REWARD, funken(), 'Das Tor der Alten ist offen!');
-        this.time.delayedCall(900, () => this.findPage('page_ruin'));
+        this.whenFree(900, () => this.findPage('page_ruin'));
       },
     );
   }

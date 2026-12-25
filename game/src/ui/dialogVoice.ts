@@ -11,6 +11,8 @@ import { loadPrefs } from '../save';
 
 const BASE = 'assets/audio/dialog/';
 let recorded = new Set<string>();
+/** laufende Nummer der zuletzt verlangten Zeile (gegen verspätete Rückfall-Stimmen) */
+let lineNo = 0;
 
 /** FNV-1a (32 Bit) – muss mit tools/tts/make_dialog_audio.py übereinstimmen. */
 export function lineHash(speaker: string, text: string): string {
@@ -37,14 +39,17 @@ export function speakLine(speaker: string, text: string): void {
   const h = lineHash(speaker, text);
   if (recorded.has(h)) {
     stopSpeaking();
-    playClip(`${BASE}${h}.mp3`).catch(() => canSpeak() && speak(text));
+    const mine = ++lineNo;
+    playClip(`${BASE}${h}.mp3`).catch(() => mine === lineNo && canSpeak() && speak(text));
   } else {
+    lineNo += 1;
     stopClip();
     speak(text);
   }
 }
 
 export function stopLine(): void {
+  lineNo += 1;
   stopClip();
   stopSpeaking();
 }

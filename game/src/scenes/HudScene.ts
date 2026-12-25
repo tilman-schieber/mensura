@@ -28,13 +28,15 @@ export class HudScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.goalBg = this.add.graphics();
+    // Ziel, Menü und Funken liegen über den schwebenden Markierungen der Welt (Tiefe 5000)
+    this.goalBg = this.add.graphics().setDepth(6000);
     this.goal = smooth(
       this.add
-        .text(GAME_WIDTH / 2, 16, '', { fontFamily: FONT, fontSize: '19px', color: COLORS.goldText, resolution: 2 })
-        .setOrigin(0.5, 0),
+        .text(GAME_WIDTH / 2, 16, '', { fontFamily: FONT, fontSize: '19px', color: COLORS.goldText, resolution: 2, wordWrap: { width: 680 }, align: 'center' })
+        .setOrigin(0.5, 0)
+        .setDepth(6001),
     );
-    button(this, GAME_WIDTH - 62, 34, 'Menü', () => this.openMenu(), { width: 96, height: 44, size: 18 });
+    button(this, GAME_WIDTH - 62, 34, 'Menü', () => this.openMenu(), { width: 96, height: 44, size: 18 }).setDepth(6000);
     this.input.keyboard?.on('keydown-ESC', () => this.openMenu());
     // Lichtfunken oben links
     // über den schwebenden Markierungen der Welt (Tiefe 5000)

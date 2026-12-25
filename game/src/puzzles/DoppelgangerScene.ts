@@ -148,6 +148,7 @@ export class DoppelgangerScene extends Phaser.Scene {
 
   private nextRound(): void {
     this.busy = false;
+    this.feedback.setText('');
     this.marks.clear();
     this.shadow.setAlpha(0);
     this.drawAxis();

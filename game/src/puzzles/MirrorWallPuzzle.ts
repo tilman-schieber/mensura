@@ -122,8 +122,6 @@ export class MirrorWallPuzzle extends PuzzleScene {
     this.cellSize = n <= 6 ? 50 : 40;
     const cs = this.cellSize;
     this.origin = { x: GAME_WIDTH / 2 - (n * cs) / 2 - 60, y: 116 };
-    const g = this.add.graphics();
-    r.add(g);
     for (let y = 0; y < n; y++) {
       for (let x = 0; x < n; x++) {
         const px = this.origin.x + x * cs;
@@ -139,14 +137,15 @@ export class MirrorWallPuzzle extends PuzzleScene {
         }
       }
     }
-    // Spiegelachse
+    // Spiegelachse, über den Kacheln (im Container zählt die Reihenfolge, nicht die Tiefe)
+    const g = this.add.graphics();
+    r.add(g);
     g.lineStyle(4, COLORS.gold, 1);
     const L = n * cs;
     const { x: ox, y: oy } = this.origin;
     if (this.tier.axis === 'senkrecht') g.lineBetween(ox + L / 2, oy - 10, ox + L / 2, oy + L + 10);
     else if (this.tier.axis === 'waagerecht') g.lineBetween(ox - 10, oy + L / 2, ox + L + 10, oy + L / 2);
     else g.lineBetween(ox - 8, oy - 8, ox + L + 8, oy + L + 8);
-    g.setDepth(2);
 
     r.add(button(this, 800, 300, 'Spiegeln!', () => this.check(), { width: 180, height: 56, size: 22 }));
 

@@ -287,6 +287,8 @@ export class MineScene extends WorldScene {
 
   private kolossAppears(): void {
     this.cameras.main.shake(1200, 0.01);
+    // bis zum Gespräch stillhalten, sonst startet ein schneller Tastendruck die Station noch einmal
+    this.setFrozen(true);
     this.time.delayedCall(700, () => {
       this.spawnKoloss(true);
       this.updateGoal();

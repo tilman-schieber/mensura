@@ -100,8 +100,13 @@ function parse(raw: string | null): SaveGame | null {
   if (!raw) return null;
   try {
     const data = JSON.parse(raw) as Partial<SaveGame>;
-    if (data?.version !== 1 || typeof data.flags !== 'object') return null;
-    return { ...empty(), ...data, settings: { ...empty().settings, ...data.settings } };
+    if (data?.version !== 1 || !data.flags || typeof data.flags !== 'object') return null;
+    const save = { ...empty(), ...data, settings: { ...empty().settings, ...data.settings } };
+    // beschädigte oder von Hand geänderte Dateien: fehlende Teile ersetzen statt später abzustürzen
+    if (!save.progress || typeof save.progress !== 'object') save.progress = {};
+    if (typeof save.playtime !== 'number') save.playtime = 0;
+    if (typeof save.funken !== 'number') save.funken = 0;
+    return save;
   } catch {
     return null;
   }

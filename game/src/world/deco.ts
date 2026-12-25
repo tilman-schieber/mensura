@@ -55,7 +55,7 @@ export const DECO: Record<string, DecoItem[]> = {
     ['giant-snail', 8, 13, true, 0.5],
     ['giant-acorn', 20, 3, true, 0.5],
     ['giant-acorn', 17, 15, true, 0.45],
-    ['bridge', 20, 17, false, 0.6],
+    ['bridge', 20.5, 17.4, false, 0.6],
     ['tree-pine', 10, 3, true, 0.6],
     ['tree-pine', 23, 3, true, 0.6],
     ['tree-pine', 3, 16, true, 0.6],

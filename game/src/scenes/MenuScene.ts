@@ -57,7 +57,10 @@ export class MenuScene extends Phaser.Scene {
       ['Spielstände', () => this.overlay('Slots', { mode: 'load', from: 'Menu' })],
       ['Figur ändern', () => this.editAvatar()],
       ['Einstellungen', () => this.overlay('Settings', { from: 'Menu' })],
-      ['Zum Titelbild', () => goToTitle(this)],
+      ['Zum Titelbild', () => {
+        this.game.events.emit('save-now');
+        goToTitle(this);
+      }],
     ];
     const bottom = GAME_HEIGHT - 70;
     items.forEach(([label, action], i) => button(this, COL_X, bottom - (items.length - 1 - i) * 46, label, action, small));
@@ -287,7 +290,8 @@ export class MenuScene extends Phaser.Scene {
     feedback.setWordWrapWidth(560).setAlign('center');
     const check = (choice: number | null) => {
       const right = choice === pg.error;
-      recordAttempt(['PLAUS'], right);
+      // eine schon geprüfte Seite zählt nicht noch einmal für den Lernstand
+      if (!getFlag(`${pg.id}_checked`)) recordAttempt(['PLAUS'], right);
       if (right) setFlag(`${pg.id}_checked`);
       feedback.setText(right ? `Richtig! ${pg.explain}` : choice === null ? 'Schau noch einmal genau hin. Rechne jede Zeile selbst nach.' : 'Diese Zeile stimmt. Rechne sie nach!');
     };
@@ -314,6 +318,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private editAvatar(): void {
+    this.game.events.emit('save-now');
     this.scene.stop('Hud');
     this.scene.stop(this.worldKey);
     // start() beendet dieses Menü selbst

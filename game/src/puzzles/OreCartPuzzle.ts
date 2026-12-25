@@ -49,7 +49,10 @@ function makeTask(level: number): Task {
     return { mode: 'buendeln', target: valueOf(start), asWords: false, supply: EMPTY(), start };
   }
   // Entbündeln: es gibt nur Tausender, die Bestellung braucht kleinere Blöcke
-  const target = interestingNumber(4) % 3000 || 1250;
+  // weder glatte Tausender (kein Hammer nötig) noch winzige Zahlen (endloses Wegtippen)
+  let target: number;
+  do target = interestingNumber(4) % 3000;
+  while (target < 100 || target % 1000 === 0);
   const supply = EMPTY();
   supply[1000] = Math.floor(target / 1000) + 1;
   return { mode: 'entbuendeln', target, asWords: randInt(0, 1) === 1, supply, start: EMPTY() };
@@ -172,14 +175,9 @@ export class OreCartPuzzle extends PuzzleScene {
   private showChart(): void {
     if (this.chart) return;
     const [e, z, h, th] = digitsOf(this.task.target);
-    const c = this.add.container(340, 490);
-    const g = this.add.graphics();
-    g.fillStyle(0x0b1117, 1).fillRoundedRect(-150, -26, 300, 52, 6);
-    c.add(g);
-    ['T', 'H', 'Z', 'E'].forEach((p, i) => {
-      c.add(text(this, -105 + i * 70, -12, p, 16, COLORS.muted));
-      c.add(text(this, -105 + i * 70, 10, String([th, h, z, e][i]), 22, COLORS.goldText));
-    });
+    // Ziffern neben die Spaltenköpfe der Lore (unten läge die Tafel unter dem Hinweistext)
+    const c = this.add.container(0, 0);
+    [th, h, z, e].forEach((d, i) => c.add(text(this, 130 + i * 140 + 58, 158, String(d), 22, COLORS.goldText)));
     this.chart = c;
     this.round.add(c);
   }

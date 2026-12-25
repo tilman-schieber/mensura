@@ -95,7 +95,8 @@ export class SlotScene extends Phaser.Scene {
     // Kleine Schaltflächen unter der Karte, mittig
     const extras: [string, () => void][] = [];
     const name = save?.avatar?.name;
-    if (name && !this.inUse(n)) extras.push(['Löschen', () => this.remove(n, name)]);
+    // auch ein begonnenes Spiel ohne Figur lässt sich löschen
+    if (save && !this.inUse(n)) extras.push(['Löschen', () => this.remove(n, name ?? 'dem neuen Spiel')]);
     if (name) extras.push(['Sichern', () => this.download(n, name)]);
     if (!this.inUse(n)) extras.push(['Einlesen', () => this.upload(n, name)]);
     extras.forEach(([label, action], i) => {
@@ -126,6 +127,8 @@ export class SlotScene extends Phaser.Scene {
   }
 
   private loadSlot(n: Slot): void {
+    // erst den laufenden Stand sichern (Ort, Spielzeit), dann wechseln
+    if (this.from === 'Menu') this.game.events.emit('save-now');
     setActiveSlot(n);
     enterGame(this);
   }

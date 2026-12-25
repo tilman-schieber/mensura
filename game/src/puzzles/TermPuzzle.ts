@@ -28,6 +28,8 @@ interface Task {
   /** Zahleneingabe statt Auswahl */
   answer?: number;
   leftToRight?: number;
+  /** Rückmeldung, wenn genau der typische Fehler eingegeben wurde */
+  slip?: string;
   choices?: Choice[];
   done: string;
   hints: string[];
@@ -87,8 +89,9 @@ function reihenfolge(): Task {
     question: `Welchen Wert hat die Rune?   ${question}`,
     answer,
     leftToRight,
+    slip: k === 2 ? 'Die Klammer wird zuerst gerechnet, erst danach kommt Mal.' : 'Einfach von links nach rechts gerechnet? Denk an die Regel: Klammer vor Punkt vor Strich.',
     done: `${question} = ${formatNumber(answer)}.`,
-    hints: ['Klammer zuerst, dann Punkt (· und :), dann Strich (+ und −).', 'Rechne erst die Mal- oder Geteilt-Aufgabe und setze ihr Ergebnis ein.'],
+    hints: ['Klammer zuerst, dann Punkt (· und :), dann Strich (+ und −).', k === 2 ? 'Rechne erst die Klammer aus und setze ihr Ergebnis ein.' : 'Rechne erst die Mal- oder Geteilt-Aufgabe und setze ihr Ergebnis ein.'],
   };
 }
 
@@ -98,7 +101,7 @@ function sache(): Task {
     const [n, m, x] = [randInt(3, 8), randInt(6, 12), randInt(2, 7)];
     return {
       mode: 'sache',
-      question: `${n} Kisten mit je ${m} Laternen. ${x} Laternen sind kaputt.`,
+      question: `${n} Kisten mit je ${m} Laternen. ${x} Laternen sind kaputt. Wie viele sind heil?`,
       sub: 'Welcher Term passt?',
       choices: [
         { label: `${n} · ${m} − ${x}`, right: true },
@@ -181,8 +184,13 @@ function geschickt(): Task {
     };
   }
   if (k === 1) {
-    const b = randInt(21, 79);
-    const a = randInt(12, 88);
+    // keine doppelten oder gleich guten Antworten: b ≠ 50, a ≠ b, a + b ≠ 100
+    let a: number;
+    let b: number;
+    do {
+      b = randInt(21, 79);
+      a = randInt(12, 88);
+    } while (b === 50 || a === b || a + b === 100 || a === 100 - b);
     return {
       mode: 'geschickt',
       question: `Rechne geschickt: ${a} + ${b} + ${100 - b}`,
@@ -208,7 +216,7 @@ function geschickt(): Task {
       { label: `${n} · ${m - 50} + ${n} · 50`, right: false, why: 'Das stimmt zwar, ist aber nicht leichter.' },
     ],
     done: `Verteilen: ${n} · 100 − ${n} · ${100 - m} = ${n * 100} − ${n * (100 - m)} = ${n * m}.`,
-    hints: [`${m} ist fast 100. Rechne mit 100 und zieh ab, was zu viel ist, für jeden der ${n} Faktoren.`],
+    hints: [`${m} ist fast 100. Rechne ${n} · 100 und zieh ab, was zu viel ist: ${n}-mal ${100 - m}.`],
   };
 }
 
@@ -229,7 +237,9 @@ export class TermPuzzle extends PuzzleScene {
   }
 
   protected buildRound(): void {
-    const level = Math.min(...(['Z22', 'Z23', 'Z24', 'Z25'] as SkillId[]).map((s) => getLevel(s)), 1);
+    // Das beste Können zählt: Sachaufgaben und geschicktes Rechnen (Z22, Z24) übt man nur hier,
+    // mit dem Minimum kämen sie nie an die Reihe
+    const level = Math.max(...(['Z22', 'Z23', 'Z24', 'Z25'] as SkillId[]).map((s) => getLevel(s)));
     let t = makeTask(Math.max(level, 0.21));
     for (let i = 0; i < 4 && t.mode === this.lastMode; i++) t = makeTask(Math.max(level, 0.21));
     this.lastMode = t.mode;
@@ -245,10 +255,10 @@ export class TermPuzzle extends PuzzleScene {
     if (t.sub) r.add(text(this, GAME_WIDTH / 2, 164, t.sub, 22, COLORS.goldText));
 
     if (t.answer !== undefined) {
-      const pad = createNumpad(this, GAME_WIDTH / 2, 360, (v) => {
+      const pad = createNumpad(this, GAME_WIDTH / 2, 318, (v) => {
         pad.clear();
         if (v === t.answer) this.solved(t.done);
-        else if (v === t.leftToRight) this.wrong('Einfach von links nach rechts gerechnet? Denk an die Regel: Klammer vor Punkt vor Strich.');
+        else if (v === t.leftToRight) this.wrong(t.slip ?? 'Denk an die Regel: Klammer vor Punkt vor Strich.');
         else this.wrong('Das stimmt noch nicht. Welcher Teil wird zuerst gerechnet?');
       }, 5);
       r.add(pad.container);

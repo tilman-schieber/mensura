@@ -39,6 +39,14 @@ const FIGURES: { name: string; pts: [number, number][] }[] = [
 
 const fmt = (x: number, y: number) => `(${x}|${y})`;
 
+/** Allgemeinere Namen, die für ein Viereck ebenfalls stimmen */
+const ALSO: Record<string, string[]> = {
+  Quadrat: ['Rechteck', 'Raute', 'Parallelogramm', 'Trapez', 'Drachenviereck'],
+  Rechteck: ['Parallelogramm', 'Trapez'],
+  Raute: ['Parallelogramm', 'Trapez', 'Drachenviereck'],
+  Parallelogramm: ['Trapez'],
+};
+
 export class CoordinatePuzzle extends PuzzleScene {
   protected title = 'Die Sternenkarte';
   protected skills: SkillId[] = ['R12'];
@@ -174,6 +182,7 @@ export class CoordinatePuzzle extends PuzzleScene {
   private placeFigurePoint(x: number, y: number): void {
     const fig = this.figure!;
     const i = this.placed.length;
+    if (i >= fig.pts.length) return;
     const [ex, ey] = fig.pts[i];
     if (x !== ex || y !== ey) {
       this.wrong(`Das ist ${fmt(x, y)}. Punkt ${'ABCD'[i]} liegt bei ${fmt(ex, ey)}.`);
@@ -187,12 +196,13 @@ export class CoordinatePuzzle extends PuzzleScene {
     // Viereck zeichnen und nach dem Namen fragen
     const pts = this.placed.map(([px, py]) => new Phaser.Math.Vector2(...this.px(px, py)));
     this.layer.lineStyle(3, 0xf0d78a, 1).strokePoints(pts, true, true);
-    this.round.add(text(this, 700, 300, 'Welches Viereck ist entstanden?', 20, COLORS.text));
+    this.round.add(text(this, 700, 300, 'Welches Viereck ist es ganz genau?', 20, COLORS.text));
     const options = Phaser.Utils.Array.Shuffle(FIGURES.map((f) => f.name).filter((n) => n !== fig.name)).slice(0, 3);
     Phaser.Utils.Array.Shuffle([fig.name, ...options]).forEach((name, k) => {
       this.round.add(
         button(this, 620 + (k % 2) * 180, 350 + Math.floor(k / 2) * 64, name, () => {
           if (name === fig.name) this.solved(`Richtig, ein${fig.name === 'Raute' ? 'e' : ''} ${fig.name}!`);
+          else if (ALSO[fig.name]?.includes(name)) this.wrong(`Stimmt auch, aber es geht genauer. Schau auf Winkel und Seitenlängen.`);
           else this.wrong('Schau auf die Seiten: Welche sind parallel, welche gleich lang?');
         }, { width: 170, height: 54, size: 17 }),
       );

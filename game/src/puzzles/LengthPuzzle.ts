@@ -122,7 +122,9 @@ export class LengthPuzzle extends PuzzleScene {
     const steps = Math.round(Math.abs(Math.log10(factor)));
     const stellen = steps === 1 ? '1 Stelle' : `${steps} Stellen`;
     this.hints = [
-      factor > 1
+      t.mixed
+        ? 'Meter sind größer als Zentimeter: Aus jedem Meter werden 100 cm.'
+        : factor > 1
         ? 'Du wirst kleiner, also brauchst du mehr kleine Einheiten: Die Zahl wird größer.'
         : 'Du wirst größer, also brauchst du weniger große Einheiten: Die Zahl wird kleiner.',
       'Die Einheitentreppe zeigt dir, womit du rechnen musst.',
@@ -149,7 +151,7 @@ export class LengthPuzzle extends PuzzleScene {
       g.fillStyle(0x2a3844, 1).fillRoundedRect(x, y, 70, 34, 6);
       c.add(g);
       c.add(text(this, x + 35, y + 17, u, 18, COLORS.goldText));
-      if (f) c.add(text(this, x + 80, y + 34, f, 14, COLORS.muted));
+      if (f) c.add(text(this, x + 76, y + 8, f, 14, COLORS.muted).setOrigin(0, 0.5));
     });
     this.stairs = c;
     this.round.add(c);

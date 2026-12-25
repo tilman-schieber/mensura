@@ -153,7 +153,7 @@ export const PROJECTS: BuildProject[] = [
         const d = pick([4, 5, 6, 8, 10]);
         const k = randInt(4, 9);
         return {
-          prompt: `Der Weg ist ${d * k} m lang. Alle ${d} m soll eine Laterne stehen, auch ganz am Anfang und ganz am Ende. Wie viele Laternen brauchst du?`,
+          prompt: `Der Weg ist ${d * k} m lang. Alle ${d} m soll eine Laterne stehen, auch ganz am Anfang und ganz am Ende. Wie viele Laternen brauchst du für eine Seite des Wegs?`,
           answer: k + 1,
           unit: 'Laternen',
           skills: ['PLAUS'],
@@ -162,7 +162,7 @@ export const PROJECTS: BuildProject[] = [
             'Bei 10 m und alle 5 m stehen Laternen bei 0 m, 5 m und 10 m. Das sind 3, nicht 2.',
             `${d * k} : ${d} = ${k} Abstände. Laternen gibt es eine mehr als Abstände.`,
           ],
-          mistake: (v) => (v === k ? `Fast! ${k} ist die Zahl der Abstände. Zähl die Laterne ganz am Anfang mit.` : null),
+          mistake: (v) => (v === k ? `Fast! ${k} ist die Zahl der Abstände. Zähl die Laterne ganz am Anfang mit.` : v === 2 * (k + 1) ? 'Gut mitgedacht, das wären beide Seiten! Gefragt ist erst eine Seite.' : null),
           done: `${k} Abstände, also ${k + 1} Laternen. Die erste steht gleich am Anfang!`,
         };
       },
@@ -308,7 +308,10 @@ export class BuildPuzzle extends PuzzleScene {
       r.add(g);
       t.draw(this, g, r);
     }
-    const pad = createNumpad(this, t.draw ? 740 : GAME_WIDTH / 2, 330, (v) => this.check(v), 6, { unit: t.unit });
+    const pad = createNumpad(this, t.draw ? 740 : GAME_WIDTH / 2, 330, (v) => {
+      if (v !== t.answer) pad.clear();
+      this.check(v);
+    }, 6, { unit: t.unit });
     pad.container.setScale(0.78);
     r.add(pad.container);
     this.hints = t.hints;

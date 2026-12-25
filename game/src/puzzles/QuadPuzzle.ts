@@ -75,6 +75,7 @@ export class QuadPuzzle extends PuzzleScene {
       Phaser.Utils.Array.Shuffle([q, ...options]).forEach((name, i) => {
         r.add(button(this, 720, 160 + i * 70, name, () => {
           if (name === q) this.solved(`Richtig, ${A(q)}!`);
+          else if (IS_A[q].includes(name)) this.wrong(`Stimmt, es ist auch ${A(name)}. Aber es geht noch genauer!`);
           else this.wrong(`Das ist ${name === 'Raute' ? 'keine' : 'kein'} ${name}. Schau auf Winkel, Seitenlängen und parallele Seiten.`);
         }, { width: 240, height: 56, size: 20 }));
       });
@@ -93,7 +94,7 @@ export class QuadPuzzle extends PuzzleScene {
       prompt = `Der ${C(key)}-Schlüssel: Welche Schlösser öffnet er?`;
       this.explain = `${A(key)[0].toUpperCase()}${A(key).slice(1)} ist auch: ${IS_A[key].filter((q) => q !== key).join(', ') || 'nichts anderes'}.`;
       const g = this.add.graphics();
-      drawShape(g, shapeByName(key), 120, 150, 34, 0xf0d78a);
+      drawShape(g, shapeByName(key), 120, 96, 20, 0xf0d78a);
       r.add(g);
     } else {
       const lock = (['Parallelogramm', 'Trapez', 'Drachenviereck', 'Raute', 'Rechteck'] as Quad[])[randInt(0, 4)];
@@ -110,7 +111,7 @@ export class QuadPuzzle extends PuzzleScene {
       const cy = 190 + Math.floor(i / 3) * 140;
       const g = this.add.graphics();
       drawShape(g, shapeByName(q), cx - 50, cy, 26);
-      const t = text(this, cx + 30, cy, q, 18, COLORS.text).setOrigin(0, 0.5);
+      const t = text(this, cx - 6, cy, q, 17, COLORS.text).setOrigin(0, 0.5);
       const ring = this.add.graphics();
       const hit = this.add.zone(cx + 20, cy, 220, 110).setInteractive({ useHandCursor: true });
       hit.on('pointerup', () => {
@@ -121,7 +122,7 @@ export class QuadPuzzle extends PuzzleScene {
       });
       r.add([g, t, ring, hit]);
     });
-    r.add(button(this, 820, 480, 'Prüfen', () => this.checkMulti(), { width: 180, height: 50, size: 22 }));
+    r.add(button(this, 820, 424, 'Prüfen', () => this.checkMulti(), { width: 180, height: 50, size: 22 }));
   }
 
   private checkMulti(): void {

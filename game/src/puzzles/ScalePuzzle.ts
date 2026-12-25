@@ -72,6 +72,8 @@ export class ScalePuzzle extends PuzzleScene {
   }
 
   protected buildRound(): void {
+    // ein abgebrochenes Kippen (Rätsel mitten in der Bewegung geschlossen) darf die Waage nicht sperren
+    this.busyTilt = false;
     const tier = pickByLevel(getLevel('M5M'), TIERS);
     const t = tier.make();
     this.target = t.grams;

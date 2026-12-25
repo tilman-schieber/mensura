@@ -78,6 +78,11 @@ export class BinaryPuzzle extends PuzzleScene {
       `Fang beim größten Stein an: Passt sein Wert noch in ${formatNumber(this.target)}? Dann zünde ihn an und rechne weiter mit dem Rest.`,
     ];
 
+    if (mode !== 'entzuenden') {
+      const parts = Array.from({ length: n }, (_, k) => 2 ** (n - 1 - k)).filter((v) => this.target & v);
+      this.hints[2] = `Zähle die Werte der leuchtenden Steine zusammen: ${parts.join(' + ')}.`;
+    }
+
     if (mode === 'entzuenden') {
       r.add(text(this, GAME_WIDTH / 2, 100, `Lass die Steine so leuchten, dass sie zusammen ${formatNumber(this.target)} ergeben!`, 22, COLORS.text));
       r.add(text(this, GAME_WIDTH / 2, 130, 'Tipp auf einen Stein, um ihn zu entzünden oder zu löschen.', 17, COLORS.muted));
@@ -90,7 +95,7 @@ export class BinaryPuzzle extends PuzzleScene {
       this.codeText = text(this, 330, 330, '', 26, COLORS.goldText);
       r.add(this.codeText);
       r.add(text(this, 330, 370, '(so schrieben es die Alten)', 16, COLORS.muted));
-      const pad = createNumpad(this, 790, 400, (v) => this.checkRead(v), 3);
+      const pad = createNumpad(this, 838, 400, (v) => this.checkRead(v), 3);
       pad.container.setScale(0.62);
       r.add(pad.container);
     }

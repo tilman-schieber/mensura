@@ -41,10 +41,13 @@ function makeGears(level: number): { start: number; gears: Gear[] } {
         k = divs[randInt(0, divs.length - 1)];
       }
       if (sym === '−' && x - k < 1) continue;
+      // kein Zahnrad, das das vorige genau rückgängig macht (+7, −7)
+      const prev = gears[gears.length - 1];
+      if (prev && prev.k === k && undo[prev.sym] === sym) continue;
       gears.push({ sym, k });
       x = apply(x, { sym, k });
     }
-    if (gears.length === count && x <= 400) return { start, gears };
+    if (gears.length === count && x <= 400 && x !== start) return { start, gears };
   }
 }
 
@@ -70,8 +73,8 @@ export class AutomatonPuzzle extends PuzzleScene {
 
     // Kette: [ ? ] → (·2) → (+7) → [31]
     const n = gears.length + 2;
-    const step = Math.min(150, 500 / (n - 1));
-    const x0 = 330 - ((n - 1) * step) / 2;
+    const step = Math.min(150, 480 / (n - 1));
+    const x0 = 316 - ((n - 1) * step) / 2;
     const y = 220;
     const g = this.add.graphics();
     r.add(g);

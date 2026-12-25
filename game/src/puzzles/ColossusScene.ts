@@ -101,11 +101,15 @@ export class ColossusScene extends BossScene {
     const lower = Math.floor(v / tier.step) * tier.step;
     const wrongNear = correct === lower ? lower + tier.step : lower;
     // typischer Fehler: auf die falsche Stufe gerundet
-    const wrongStep = roundTo(v, tier.step * 10) === correct ? roundTo(v, tier.step / 10 || 1) : roundTo(v, tier.step * 10);
+    let wrongStep = roundTo(v, tier.step * 10) === correct ? roundTo(v, tier.step / 10 || 1) : roundTo(v, tier.step * 10);
+    // Die Zahl selbst oder 0 wären keine echte Falle: dann lieber einen Schritt zu weit
+    const farOff = wrongStep === v || wrongStep === 0;
+    if (farOff) wrongStep = correct === lower && lower >= tier.step ? lower - tier.step : lower + 2 * tier.step;
+    const mid = v % tier.step === tier.step / 2;
     const options = Phaser.Utils.Array.Shuffle([...new Set([correct, wrongNear, wrongStep])]);
     const name = { 10: 'Zehner', 100: 'Hunderter', 1000: 'Tausender' }[tier.step as 10 | 100 | 1000];
     this.prompt.setText(`Ein Brocken mit ${formatNumber(v)} fliegt heran! Lenk ihn in die Rinne, auf ${name} gerundet!`);
-    this.hint = `Zwischen welchen vollen ${name}n liegt ${formatNumber(v)}? Welcher ist näher?`;
+    this.hint = `Zwischen welchen vollen ${name}n liegt ${formatNumber(v)}? Welcher ist näher?${mid ? ' Genau in der Mitte wird aufgerundet.' : ''}`;
 
     const boulder = this.add.circle(GAME_WIDTH / 2, 150, 26, 0x7a6a58).setStrokeStyle(3, 0x2a2016);
     const label = text(this, GAME_WIDTH / 2, 150, formatNumber(v), 16, '#fff4d8');
@@ -117,7 +121,10 @@ export class ColossusScene extends BossScene {
       const b = button(this, x, 420, formatNumber(o), () => {
         if (o === correct) this.right(['Z18'], `Richtig! ${formatNumber(v)} ≈ ${formatNumber(correct)}. Der Brocken prallt zurück!`);
         else if (o === wrongNear)
-          this.wrong(['Z18'], `${formatNumber(v)} liegt näher an ${formatNumber(correct)} als an ${formatNumber(o)}.`);
+          this.wrong(['Z18'], mid
+            ? `${formatNumber(v)} liegt genau in der Mitte. Bei 5 wird aufgerundet: ${formatNumber(correct)}.`
+            : `${formatNumber(v)} liegt näher an ${formatNumber(correct)} als an ${formatNumber(o)}.`);
+        else if (farOff) this.wrong(['Z18'], `${formatNumber(o)} ist zu weit weg. ${formatNumber(v)} liegt zwischen ${formatNumber(lower)} und ${formatNumber(lower + tier.step)}.`);
         else this.wrong(['Z18'], `${formatNumber(o)} ist auf eine andere Stelle gerundet. Gefragt sind ${name}.`);
       }, { width: 200, height: 70, size: 26 });
       this.area.add(b);

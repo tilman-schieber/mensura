@@ -155,7 +155,8 @@ export class FogBattleScene extends Phaser.Scene {
       this.timer?.remove();
       this.timerBar.clear();
       recordAttempt(['Z11'], true);
-      this.feedback.setText(`${this.task.question.replace('Überschlag: ', '')} → ${formatNumber(value)}. Richtig!`);
+      const estimate = this.task.question.includes('≈');
+      this.feedback.setText(`${this.task.question.replace('Überschlag: ', '').replace(' ≈ ?', '')} ${estimate ? '≈' : '→'} ${formatNumber(value)}. Richtig!`);
       this.dissolve(this.current);
       this.remaining -= 1;
       this.time.delayedCall(900, () => {

@@ -67,8 +67,10 @@ export class RomanPuzzle extends PuzzleScene {
 
     if (tier.mode === 'lesen') {
       r.add(text(this, GAME_WIDTH / 2, 88, 'Welche Zahl ist in die Tafel gemeißelt?', 22, COLORS.text));
-      r.add(this.carvedLabel(roman));
-      const pad = createNumpad(this, 790, 400, (n) => this.checkRead(n), 4);
+      const shown = this.carvedLabel(roman);
+      shown.setScale(Math.min(1, 490 / shown.width));
+      r.add(shown);
+      const pad = createNumpad(this, 838, 400, (n) => this.checkRead(n), 4);
       pad.container.setScale(0.62);
       r.add(pad.container);
       r.add(
@@ -102,6 +104,7 @@ export class RomanPuzzle extends PuzzleScene {
     if (sym === null) this.carved = this.carved.slice(0, -1);
     else if (this.carved.length < 15) this.carved += sym;
     this.carvedText?.setText(this.carved);
+    this.carvedText?.setScale(Math.min(1, 490 / Math.max(1, this.carvedText.width)));
   }
 
   private checkRead(n: number): void {
@@ -110,16 +113,19 @@ export class RomanPuzzle extends PuzzleScene {
       this.solved(`Richtig: ${roman} = ${formatNumber(this.target)}.`);
       return;
     }
-    this.wrong(`${formatNumber(n)} wäre römisch ${n > 0 && n < 4000 ? toRoman(n) : '… (zu groß)'}. Vergleiche Zeichen für Zeichen.`);
+    this.wrong(`${formatNumber(n)} wäre römisch ${n === 0 ? 'gar nicht schreibbar (die Alten hatten keine Null)' : n < 4000 ? toRoman(n) : '… (zu groß)'}. Vergleiche Zeichen für Zeichen.`);
   }
 
   private checkCarve(): void {
     if (!this.carved) return;
     const value = fromRoman(this.carved);
     const roman = toRoman(this.target);
+    // als „unübliche Schreibweise“ gilt nur reines Zusammenzählen (IIII), nicht VIV oder IC
+    const worth: Record<string, number> = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 };
+    const additive = [...this.carved].every((ch, i, a) => i === 0 || worth[a[i - 1]] >= worth[ch]);
     if (this.carved === roman) {
       this.solved(`Perfekt gemeißelt: ${roman} = ${formatNumber(this.target)}.`);
-    } else if (value === this.target) {
+    } else if (value === this.target && additive) {
       // Rechnerisch richtig, aber unübliche Schreibweise (z. B. IIII statt IV)
       this.solved(`Der Wert stimmt! Üblich ist aber die kürzere Schreibweise ${roman}.`);
     } else {

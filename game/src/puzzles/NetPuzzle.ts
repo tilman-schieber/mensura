@@ -91,7 +91,7 @@ export class NetPuzzle extends PuzzleScene {
         });
         r.add([ring, hit]);
       });
-      r.add(button(this, 820, 470, 'Falten!', () => this.checkFind(), { width: 170, height: 50, size: 22 }));
+      r.add(button(this, 820, 424, 'Falten!', () => this.checkFind(), { width: 170, height: 50, size: 22 }));
       return;
     }
 
